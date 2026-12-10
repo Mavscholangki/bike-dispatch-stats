@@ -43,7 +43,11 @@ Fanaee-T, H., & Gama, J. (2014). Event labeling combining ensemble detectors and
 
 从上面的 UCI 页面下载 `Bike-Sharing-Dataset.zip`，解压后把 `hour.csv` 放入 `data/raw/`。
 
-入库后在此补充文件的 SHA-256 校验值。
+已入库文件的校验值：
+
+| 文件 | 大小 | SHA-256 |
+| --- | --- | --- |
+| `data/raw/hour.csv` | 1,156,736 字节 | `e03de4ee4ef4dc376ac6e04bf829673c6269e8eba5c60fa121640fa2f829504f` |
 
 ## 使用约定
 

@@ -1,0 +1,26 @@
+# R 会话与项目文件
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+*.Rproj
+
+# renv 本地库（renv.lock 需要提交）
+renv/library/
+renv/local/
+renv/cache/
+renv/staging/
+renv/sandbox/
+
+# 派生数据与运行输出
+data/processed/
+outputs/
+*.log
+
+# Shiny 运行缓存
+code/app/www/.cache/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+desktop.ini

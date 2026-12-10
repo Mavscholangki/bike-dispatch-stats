@@ -1,0 +1,24 @@
+# 参与贡献
+
+## 工作方式
+
+每个任务先建 Issue，再开分支，最后提 Pull Request。`main` 分支受保护，只能通过 PR 合入。
+
+1. 在 Issue 中写清目标、范围与验收条件；领取后把 `status:` 标签改为 `status:in-progress`。
+2. 从最新 `main` 切出分支，命名 `feat/<issue>-<slug>`、`fix/<issue>-<slug>`、`data/<slug>` 或 `docs/<slug>`。
+3. 提交信息使用 Conventional Commits，例如 `feat(preprocess): 还原温度量纲`。
+4. PR 关联 Issue（`Closes #12`），填写验证结果与 AI 参与情况，请求至少一位成员审查。
+5. 审查通过、CI 变绿后 squash 合并，分支自动删除。
+
+## 约定
+
+- 一个 PR 只做一件可独立验收的事；范围变大就拆 Issue。
+- 提交前在本地跑一遍 CI 会做的检查：`Rscript .github/scripts/check.R`。
+- 脚本不写绝对路径，随机过程固定种子。
+
+## 不要提交
+
+- 课程课件、作业题目、参考资料 PDF
+- 个人草稿与未定稿文档
+- 派生的中间数据（`data/processed/`）
+- 含学号、联系方式等个人信息的文件

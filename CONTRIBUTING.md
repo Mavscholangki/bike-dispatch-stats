@@ -10,6 +10,17 @@
 4. PR 关联 Issue（`Closes #12`），填写验证结果与 AI 参与情况，请求至少一位成员审查。
 5. 审查通过、CI 变绿后 squash 合并，分支自动删除。
 
+## 本地环境
+
+需要 R 4.4 及以上版本。首次克隆后：
+
+```sh
+Rscript code/env/check.R   # 只读自检，列出缺失或版本过低的依赖
+Rscript code/env/setup.R   # 安装缺失依赖；加 --dry-run 只报告不安装
+```
+
+依赖清单在 `code/env/requirements.R`，新增依赖只改这一处。
+
 ## 约定
 
 - 一个 PR 只做一件可独立验收的事；范围变大就拆 Issue。

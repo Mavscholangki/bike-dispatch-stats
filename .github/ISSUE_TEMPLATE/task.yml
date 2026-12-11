@@ -1,21 +1,21 @@
 name: 任务
 description: 一项可独立验收的分析、建模、文档或工程工作
-title: "[任务] "
-labels: ["type:task", "status:triage"]
+title: ""
+labels: ["type:task"]
 body:
   - type: textarea
     id: goal
     attributes:
       label: 目标
-      description: 这个任务要解决什么问题，完成后能看到什么结果。
+      description: 这个任务要完成什么。
     validations:
       required: true
 
   - type: textarea
-    id: scope
+    id: outputs
     attributes:
-      label: 范围与依赖
-      description: 涉及的文件或模块，以及必须先完成的前置任务。
+      label: 产出物
+      description: 具体文件路径，不要写「完成分析」这类描述。
     validations:
       required: true
 
@@ -23,19 +23,22 @@ body:
     id: acceptance
     attributes:
       label: 验收条件
-      description: 用可验证的方式描述完成标准，例如命令、指标阈值或检查项。
+      description: 能跑的命令或能看的页面。不预设结论。
     validations:
       required: true
 
-  - type: dropdown
-    id: area
+  - type: textarea
+    id: boundaries
     attributes:
-      label: 所属模块
-      options:
-        - 数据与预处理
-        - 高峰预警分类
-        - 运力回归与分配
-        - 评估与系统
-        - 文档与交付
+      label: 不碰
+      description: 本任务不修改的文件或目录，用于避免冲突。
     validations:
       required: true
+
+  - type: input
+    id: depends
+    attributes:
+      label: 依赖
+      description: 前置任务的 issue 编号，没有就写「无」。
+    validations:
+      required: false

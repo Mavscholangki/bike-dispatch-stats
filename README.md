@@ -12,22 +12,30 @@
 
 ## 当前状态
 
-骨架搭建阶段。仓库结构、协作流程与 CI 已就位，数据、代码与报告随对应 Issue 逐步合入。
+开发阶段。任务与进度见 [Issues](https://github.com/Mavscholangki/bike-dispatch-stats/issues) 与 [Milestones](https://github.com/Mavscholangki/bike-dispatch-stats/milestones)。
 
 ## 目录结构
 
 ```text
 bike-dispatch-stats/
 ├─ data/      原始数据与数据说明
-├─ code/      分析脚本、函数库与 Shiny 应用
+├─ code/      分析脚本、函数库、环境自检与 Shiny 应用
+├─ models/    训练好的模型（剥壳后提交）
+├─ outputs/   预测、评分、指标与系数
 ├─ report/    项目报告与图表
-├─ docs/      方法说明与过程记录
-└─ .github/   CI 与协作模板
+└─ docs/      方法说明与过程记录
+```
+
+## 快速开始
+
+```sh
+Rscript code/env/check.R   # 检查 R 版本与依赖
+Rscript code/env/setup.R   # 安装缺失依赖
 ```
 
 ## 数据
 
-数据来源、许可与字段说明见 [data/README.md](data/README.md)。
+来源、许可与字段说明见 [data/README.md](data/README.md)。
 
 ## 参与开发
 

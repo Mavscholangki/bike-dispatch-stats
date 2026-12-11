@@ -5,16 +5,7 @@
 .Rproj.user/
 *.Rproj
 
-# renv 本地库（renv.lock 需要提交）
-renv/library/
-renv/local/
-renv/cache/
-renv/staging/
-renv/sandbox/
-
-# 派生数据与运行输出
-data/processed/
-outputs/
+# 运行日志
 *.log
 
 # Shiny 运行缓存

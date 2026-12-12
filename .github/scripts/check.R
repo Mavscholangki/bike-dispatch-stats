@@ -31,7 +31,32 @@ if (length(hit) > 0) {
 }
 ok("未发现禁止入库的内容")
 
-# ---- 3. 单文件体积 ----
+# ---- 3. 派生数据不应入库 ----
+git <- Sys.which("git")
+if (!nzchar(git)) {
+  skip("未找到 git，跳过派生数据入库检查")
+} else {
+  tracked <- suppressWarnings(system2(
+    git,
+    shQuote(c("ls-files", "--", "data/processed")),
+    stdout = TRUE,
+    stderr = FALSE
+  ))
+  status <- attr(tracked, "status")
+  if (!is.null(status) && status != 0L) {
+    skip("git ls-files 执行失败，跳过派生数据入库检查")
+  } else if (length(tracked) > 0) {
+    fail(
+      "data/processed/ 下存在被 git 跟踪的文件：",
+      paste(tracked, collapse = ", "),
+      "。派生中间数据不应入库，请从索引移除并确认 .gitignore 规则。"
+    )
+  } else {
+    ok("data/processed/ 未被 git 跟踪")
+  }
+}
+
+# ---- 4. 单文件体积 ----
 all_files <- list.files(".", recursive = TRUE, full.names = TRUE)
 all_files <- all_files[!dir.exists(all_files)]
 sizes <- file.size(all_files)
@@ -43,7 +68,7 @@ if (length(big) > 0) {
 }
 ok("未发现异常体积文件")
 
-# ---- 4. R 脚本语法 ----
+# ---- 5. R 脚本语法 ----
 r_files <- list.files("code", pattern = "\\.[Rr]$", recursive = TRUE, full.names = TRUE)
 if (length(r_files) > 0) {
   for (f in r_files) {
@@ -61,7 +86,7 @@ if (length(r_files) > 0) {
   skip("code/ 下暂无 R 脚本")
 }
 
-# ---- 5. 数据契约 ----
+# ---- 6. 数据契约 ----
 data_file <- file.path("data", "raw", "hour.csv")
 if (!file.exists(data_file)) {
   skip("原始数据尚未入库，跳过数据契约检查")

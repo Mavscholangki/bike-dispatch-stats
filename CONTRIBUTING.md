@@ -7,8 +7,8 @@
 1. 在 Issue 中写清目标、范围与验收条件；领取后把 `status:` 标签改为 `status:in-progress`。
 2. 从最新 `main` 切出分支，命名 `feat/<issue>-<slug>`、`fix/<issue>-<slug>`、`data/<slug>` 或 `docs/<slug>`。
 3. 提交信息使用 Conventional Commits，例如 `feat(preprocess): 还原温度量纲`。
-4. PR 关联 Issue（`Closes #12`），填写验证结果与 AI 参与情况，请求至少一位成员审查。
-5. 审查通过、CI 变绿后 squash 合并，分支自动删除。
+4. PR 关联 Issue（`Closes #12`），填写验证结果与 AI 参与情况
+5. 审查通过、CI 变绿后 squash 或者 merge 合并，分支自动删除。
 
 ## 本地环境
 

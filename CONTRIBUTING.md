@@ -8,7 +8,7 @@
 2. 从最新 `main` 切出分支，命名 `feat/<issue>-<slug>`、`fix/<issue>-<slug>`、`data/<slug>` 或 `docs/<slug>`。
 3. 提交信息使用 Conventional Commits，例如 `feat(preprocess): 还原温度量纲`。
 4. PR 关联 Issue（`Closes #12`），填写验证结果与 AI 参与情况
-5. 审查通过、CI 变绿后 squash 或者 merge 合并，分支自动删除。
+5. CI 变绿后合并，squash 或 merge 均可，分支自动删除。审查自愿，不作为合并条件。
 
 ## 本地环境
 
@@ -25,6 +25,8 @@ Rscript code/env/setup.R   # 安装缺失依赖；加 --dry-run 只报告不安�
 
 - 一个 PR 只做一件可独立验收的事；范围变大就拆 Issue。
 - 提交前在本地跑一遍 CI 会做的检查：`Rscript .github/scripts/check.R`。
+- 提交前跑单元测试：`Rscript -e 'testthat::test_dir("code/tests", stop_on_failure = TRUE)'`。
+- 测试文件放在 `code/tests/`，命名为 `test-<模块>.R`。
 - 脚本不写绝对路径，随机过程固定种子。
 
 ## 不要提交

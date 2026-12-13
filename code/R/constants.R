@@ -21,6 +21,13 @@ SPLIT_STRATIFY_BY <- "month"
 # 最高等级的样本极少，并入次一级，避免回归系数不稳。
 WEATHER_MERGE <- c("4" = 3L)
 
+# ---- 气象量纲 ----
+# 原始字段归一化到 [0, 1]，反解公式为 value * (max - min) + min。
+TEMP_RANGE <- c(min = -8, max = 39)
+ATEMP_RANGE <- c(min = -16, max = 50)
+HUM_PCT_MAX <- 100
+WINDSPEED_MAX <- 67
+
 # ---- 日期类型 ----
 # 因子水平，顺序即展示顺序。
 DATE_TYPES <- c("普通工作日", "部分放假日", "全民节假日", "周末")

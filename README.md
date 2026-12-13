@@ -31,6 +31,7 @@ bike-dispatch-stats/
 ```sh
 Rscript code/env/check.R   # 检查 R 版本与依赖
 Rscript code/env/setup.R   # 安装缺失依赖
+Rscript -e 'testthat::test_dir("code/tests", stop_on_failure = TRUE)'   # 跑单元测试
 ```
 
 ## 数据

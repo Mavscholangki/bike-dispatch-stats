@@ -7,8 +7,11 @@
 DEMAND_TARGETS <- c("registered", "casual")
 
 DEMAND_FEATURE_COLS <- c(
-  "yr", "mnth", "hr", "date_type", "temp_c", "hum_pct", "windspeed"
+  "yr", "mnth", "hr", "date_type", "weathersit", "temp_c", "hum_pct", "windspeed"
 )
+
+# 天气等级合并后只剩 1、2、3 三级（见 constants.R 的 WEATHER_MERGE）。
+WEATHER_LEVELS <- 1:3
 
 # 预测区间置信水平。区间在 log1p 尺度上算出，反变换后截断到 0。
 DEMAND_PI_LEVEL <- 0.95
@@ -39,6 +42,11 @@ build_demand_features <- function(d) {
     stop("date_type 存在未定义的水平", call. = FALSE)
   }
 
+  if (anyNA(d$weathersit) || !all(d$weathersit %in% WEATHER_LEVELS)) {
+    stop("weathersit 只能取 1、2、3", call. = FALSE)
+  }
+  weathersit <- factor(d$weathersit, levels = WEATHER_LEVELS)
+
   for (col in c("temp_c", "hum_pct", "windspeed")) {
     if (!is.numeric(d[[col]]) || anyNA(d[[col]])) {
       stop(col, " 必须是无缺失的数值", call. = FALSE)
@@ -51,6 +59,7 @@ build_demand_features <- function(d) {
     mnth = factor(d$mnth, levels = 1:12),
     hr = factor(d$hr, levels = 0:23),
     date_type = date_type,
+    weathersit = weathersit,
     temp_c = temp_c,
     temp_c_sq = temp_c^2,
     hum_pct = as.numeric(d$hum_pct),
@@ -82,7 +91,7 @@ fit_demand_model <- function(d, target) {
   form <- stats::as.formula(
     paste0(
       "log1p(", target, ") ~ yr + mnth + temp_c + temp_c_sq + ",
-      "hum_pct + windspeed + hr + date_type"
+      "hum_pct + windspeed + hr + date_type + weathersit"
     ),
     env = globalenv()
   )

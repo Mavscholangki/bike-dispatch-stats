@@ -13,12 +13,12 @@
 响应变量取 `log1p(registered)` 与 `log1p(casual)`，在训练集上用 `lm()` 拟合：
 
 ```text
-log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type
+log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit
 ```
 
 - `target` 为 `registered` 或 `casual`。
 - `yr` 为年份指示（0 = 2011，1 = 2012），按数值进入模型。
-- `mnth`、`hr`、`date_type` 为因子。`mnth` 保留 1–12 月，`hr` 保留 0–23 时，`date_type` 的水平取 `code/R/constants.R` 中的 `DATE_TYPES`。保留完整水平可让训练集与测试集的设计矩阵一致。
+- `mnth`、`hr`、`date_type`、`weathersit` 为因子。`mnth` 保留 1–12 月，`hr` 保留 0–23 时，`date_type` 的水平取 `code/R/constants.R` 中的 `DATE_TYPES`，`weathersit` 取合并后的 1、2、3 级。保留完整水平可让训练集与测试集的设计矩阵一致。
 - `temp_c` 与 `temp_c_sq` 同时进入模型，二次项由 `build_demand_features()` 构造。需求对气温通常不是单调的，保留二次项可以表达一个最适温度；只保留一次项会把曲线压成直线。
 - `hum_pct`、`windspeed` 为数值项。
 
@@ -68,7 +68,7 @@ Rscript code/scripts/18_fit_casual.R
 ## 局限
 
 - 只含主效应，没有引入日期类型与时段、天气与气温的交互项。
-- 未使用 `season` 与 `weathersit`；季节信息主要由月份与气温承担。
+- 未使用 `season`；季节信息主要由月份、气温与天气等级承担。
 - 年份按线性项处理，只有两年数据，不能外推到更远的年份。
 - 预测区间基于线性模型的正态误差假设，长尾时段可能偏窄。
 - 直接 `expm1()` 反变换得到的是条件中位数附近的值，按 Jensen 不等式会略低估条件均值；若需要无偏的均值预测，可另做 smearing 修正，本模型未做。

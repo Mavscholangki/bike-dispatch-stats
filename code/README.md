@@ -24,6 +24,8 @@
 | `14_anova.R` | `outputs/anova.csv`、`docs/anova.md` |
 | `15_split_diagnostic.R` | `outputs/split_diagnostic.csv`、`docs/split-diagnostic.md` |
 | `16_outliers.R` | `outputs/outliers.csv`、`docs/outlier-check.md` |
+| `17_fit_registered.R` | `models/regress_registered.rds`、`outputs/predictions.csv` 的 `registered` 行、`outputs/metrics.csv` |
+| `18_fit_casual.R` | `models/regress_casual.rds`、`outputs/predictions.csv` 的 `casual` 行、`outputs/metrics.csv` |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

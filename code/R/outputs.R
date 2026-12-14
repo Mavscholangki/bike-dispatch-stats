@@ -79,11 +79,23 @@ assert_scores <- function(x) {
 
 # ---- 模型存盘 ----
 # 剥掉 data、model 框、fitted.values、residuals 等重字段，只留 predict() 需要的部件。
-# lm/glm 的 model 框可由 terms + coefficients 重建，一并剥掉；
+# lm/glm 的 model 框可由 terms + coefficients 重建，effects 只服务于拟合摘要，一并剥掉。
+# qr 只保留 predict() 需要的上三角 R 矩阵、pivot 与 rank：完整 qr 随样本量线性膨胀，
+# 模型文件会轻易超过 100 KB。注意 residuals 剥掉后，从文件加载的模型只能做点预测，
+# 预测区间需在拟合后、存盘前算好。
 # e1071 朴素贝叶斯的 model 字段是公式、predict() 依赖它，保留。
+compact_qr <- function(q) {
+  # 保留 ncol × ncol 的 R 矩阵，秩亏时最后几行为 0；predict.lm() 依赖这个维度。
+  q$qr <- qr.R(q)
+  q
+}
+
 save_model <- function(m, path) {
   strip <- c("data", "fitted.values", "residuals")
-  if (inherits(m, "lm")) strip <- c(strip, "model")
+  if (inherits(m, "lm")) {
+    strip <- c(strip, "model", "effects")
+    if (!is.null(m$qr)) m$qr <- compact_qr(m$qr)
+  }
 
   for (field in strip) {
     if (!is.null(m[[field]])) m[[field]] <- NULL

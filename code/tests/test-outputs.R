@@ -91,6 +91,27 @@ test_that("save_model 剥壳后小于 100 KB 且 predict 结果一致", {
   expect_equal(predict(stripped, mtcars), predict(m, mtcars), tolerance = 1e-8)
 })
 
+test_that("save_model 压缩 qr 后秩亏 lm 仍能 predict", {
+  set.seed(1L)
+  d <- data.frame(
+    y = rnorm(100),
+    x1 = 1,
+    x2 = rnorm(100),
+    f = factor(sample(c("a", "b", "c"), 100, replace = TRUE))
+  )
+  m <- lm(y ~ x1 + x2 + f, data = d)
+  path <- file.path(tempdir(), "test_rank_deficient.rds")
+  save_model(m, path)
+
+  stripped <- load_model(path)
+  expect_lt(file.size(path), 100 * 1024)
+  expect_equal(
+    suppressWarnings(predict(stripped, d[1:5, ])),
+    suppressWarnings(predict(m, d[1:5, ])),
+    tolerance = 1e-8
+  )
+})
+
 test_that("load_model 对不存在的文件报错", {
   expect_error(load_model(file.path(tempdir(), "no_such_model.rds")), "不存在")
 })

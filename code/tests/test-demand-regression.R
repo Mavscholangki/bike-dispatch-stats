@@ -44,7 +44,7 @@ make_demand_test_data <- function(seed = 42L) {
       hr = 0:23,
       date_type = grid$date_type[i],
       season = ((grid$mnth[i] - 1L) %/% 3L) + 1L,
-      weathersit = 1L,
+      weathersit = ((0:23) %% 3L) + 1L,
       temp_c = temp_c,
       atemp_c = temp_c - 1,
       hum_pct = hum_pct,
@@ -83,9 +83,12 @@ test_that("特征列齐全，气温二次项正确，因子水平完整", {
   f <- build_demand_features(d)
 
   expect_named(f, c(
-    "yr", "mnth", "hr", "date_type", "temp_c", "temp_c_sq", "hum_pct", "windspeed"
+    "yr", "mnth", "hr", "date_type", "weathersit",
+    "temp_c", "temp_c_sq", "hum_pct", "windspeed"
   ))
   expect_equal(f$temp_c_sq, f$temp_c^2)
+  expect_true(is.factor(f$weathersit))
+  expect_equal(levels(f$weathersit), as.character(1:3))
   expect_true(is.factor(f$mnth))
   expect_equal(levels(f$mnth), as.character(1:12))
   expect_true(is.factor(f$hr))
@@ -257,4 +260,10 @@ test_that("upsert_metrics 合并两个模型并替换同一模型的旧行", {
 test_that("未知响应变量报错", {
   d <- make_demand_test_data()
   expect_error(fit_demand_model(d, "cnt"), "registered 或 casual")
+})
+
+test_that("weathersit 超出 1、2、3 报错", {
+  d <- make_demand_test_data()
+  d$weathersit[1] <- 4L
+  expect_error(build_demand_features(d), "weathersit")
 })

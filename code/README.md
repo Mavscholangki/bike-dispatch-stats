@@ -15,6 +15,7 @@
 | `00_make_fixture.R` | `code/tests/fixtures/hour_fixture.csv` |
 | `01_missing_hours.R` | `docs/missing-hours.md` |
 | `02_clean.R` | `data/processed/hour_clean.rds` |
+| `03_eda.R` | `report/figs/` 下的探索性图表 |
 | `09_process_stats.R` | `docs/process/contributions.md` |
 | `10_date_types.R` | `docs/date-types.md` |
 | `11_split.R` | `data/processed/split.rds` |

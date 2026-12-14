@@ -27,6 +27,7 @@ Rscript code/env/setup.R   # 安装缺失依赖；加 --dry-run 只报告不安�
 - 提交前在本地跑一遍 CI 会做的检查：`Rscript .github/scripts/check.R`。
 - 提交前跑单元测试：`Rscript -e 'testthat::test_dir("code/tests", stop_on_failure = TRUE)'`。
 - 测试文件放在 `code/tests/`，命名为 `test-<模块>.R`。
+- 改动 `code/R/constants.R` 前先 rebase 到最新 `main`，该文件被多条线共用。
 - 脚本不写绝对路径，随机过程固定种子。
 
 ## 不要提交

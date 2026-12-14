@@ -31,8 +31,11 @@ bike-dispatch-stats/
 ```sh
 Rscript code/env/check.R   # 检查 R 版本与依赖
 Rscript code/env/setup.R   # 安装缺失依赖
+Rscript code/scripts/02_clean.R   # 生成 data/processed/hour_clean.rds
 Rscript -e 'testthat::test_dir("code/tests", stop_on_failure = TRUE)'   # 跑单元测试
 ```
+
+派生数据与诊断文档由脚本生成，不入库；完整脚本清单见 [code/README.md](code/README.md)。
 
 ## 数据
 

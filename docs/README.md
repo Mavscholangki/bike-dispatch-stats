@@ -12,6 +12,7 @@
 | `date-types.md` | `code/scripts/10_date_types.R` |
 | `collinearity.md` | `code/scripts/12_collinearity.R` |
 | `anova.md` | `code/scripts/14_anova.R` |
+| `split-diagnostic.md` | `code/scripts/15_split_diagnostic.R` |
 | `process/contributions.md` | `code/scripts/09_process_stats.R` |
 
 ## 手工维护

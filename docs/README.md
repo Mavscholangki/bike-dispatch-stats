@@ -16,6 +16,9 @@
 | `outlier-check.md` | `code/scripts/16_outliers.R` |
 | `service-level.md` | `code/scripts/19_service_level.R` |
 | `elasticity.md` | `code/scripts/21_elasticity.R` |
+| `poisson.md` | `code/scripts/22_poisson.R` |
+| `model-selection.md` | `code/scripts/23_model_selection.R` |
+| `coef-regress.md` | `code/scripts/24_coef_regress.R` |
 | `process/contributions.md` | `code/scripts/09_process_stats.R` |
 
 ## 手工维护

@@ -26,6 +26,12 @@
 | `16_outliers.R` | `outputs/outliers.csv`、`docs/outlier-check.md` |
 | `17_fit_registered.R` | `models/regress_registered.rds`、`outputs/predictions.csv` 的 `registered` 行、`outputs/metrics.csv` |
 | `18_fit_casual.R` | `models/regress_casual.rds`、`outputs/predictions.csv` 的 `casual` 行、`outputs/metrics.csv` |
+| `19_service_level.R` | `outputs/service_level.csv`、`docs/service-level.md` |
+| `20_allocation.R` | `outputs/allocation.csv` |
+| `21_elasticity.R` | `docs/elasticity.md` |
+| `22_poisson.R` | `outputs/poisson.csv`、`docs/poisson.md` |
+| `23_model_selection.R` | `outputs/model_selection.csv`、`docs/model-selection.md` |
+| `24_coef_regress.R` | `outputs/coef_regress.csv`、`docs/coef-regress.md` |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

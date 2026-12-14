@@ -4,9 +4,24 @@
 | --- | --- |
 | `env/` | 环境自检与依赖安装 |
 | `R/` | 可复用函数：数据清洗、特征构造、模型拟合、指标计算 |
-| `scripts/` | 按分析顺序编号的脚本，`01_`、`02_` … |
+| `scripts/` | 可执行脚本，编号唯一，不保证执行顺序 |
 | `app/` | R Shiny 原型系统 |
 | `tests/` | 单元测试，文件名为 `test-<模块>.R` |
+
+## 脚本
+
+| 脚本 | 产出 |
+| --- | --- |
+| `00_make_fixture.R` | `code/tests/fixtures/hour_fixture.csv` |
+| `01_missing_hours.R` | `docs/missing-hours.md` |
+| `02_clean.R` | `data/processed/hour_clean.rds` |
+| `09_process_stats.R` | `docs/process/contributions.md` |
+| `10_date_types.R` | `docs/date-types.md` |
+| `11_split.R` | `data/processed/split.rds` |
+| `12_collinearity.R` | `docs/collinearity.md` |
+| `13_make_label.R` | `outputs/label_threshold.csv` |
+
+编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 
 ## 约定
 

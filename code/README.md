@@ -21,6 +21,7 @@
 | `12_collinearity.R` | `docs/collinearity.md` |
 | `13_make_label.R` | `outputs/label_threshold.csv` |
 | `14_anova.R` | `outputs/anova.csv`、`docs/anova.md` |
+| `15_split_diagnostic.R` | `outputs/split_diagnostic.csv`、`docs/split-diagnostic.md` |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

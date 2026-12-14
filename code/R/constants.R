@@ -46,3 +46,11 @@ PARTIAL_HOLIDAYS <- as.Date(c(
   "2011-04-15", "2011-10-10", "2011-11-11",
   "2012-04-16", "2012-10-08", "2012-11-12"
 ))
+
+# ---- 异常值检测 ----
+# 按小时分层，上界 = Q3 + multiplier × IQR；3 为 Tukey 极端异常阈值。
+OUTLIER_IQR_MULTIPLIER <- 3
+# 白天时段（含端点），该时段租借量为 0 视为异常。
+OUTLIER_DAYTIME_HOURS <- 8:20
+# 连续同值达到该小时数视为异常。
+OUTLIER_FLAT_HOURS <- 24L

@@ -66,7 +66,7 @@ mod_eval_ui <- function(id) {
       tabPanel(
         "保障率权衡",
         h4("保障率 vs 期望短缺 / 期望冗余"),
-        imageOutput(ns("tradeoff_plot")),
+        div(style = "margin-bottom: 18px;", imageOutput(ns("tradeoff_plot"))),
         tableOutput(ns("recommended_table")),
         textOutput(ns("recommended_note"))
       ),
@@ -75,8 +75,8 @@ mod_eval_ui <- function(id) {
         h4("需求回归残差诊断（log1p 尺度，训练集）"),
         p("两个生产模型各一张 2×2 图：残差 vs 拟合值、学生化残差 QQ 图、
           尺度-位置图、学生化残差 vs 杠杆。"),
-        imageOutput(ns("residual_registered_plot")),
-        imageOutput(ns("residual_casual_plot")),
+        div(style = "margin-bottom: 18px;", imageOutput(ns("residual_registered_plot"))),
+        div(style = "margin-bottom: 18px;", imageOutput(ns("residual_casual_plot"))),
         tableOutput(ns("residual_summary_table"))
       ),
       tabPanel(
@@ -191,7 +191,8 @@ mod_eval_server <- function(id, ctx) {
       eval_need_file(tradeoff_png, "请先运行 Rscript code/scripts/27_tradeoff.R。")
       list(
         src = tradeoff_png, contentType = "image/png",
-        width = "100%", alt = "保障率权衡曲线", deleteFile = FALSE
+        # 原图 1600×1100，按比例缩到 880×605 显示，避免溢出遮挡下方内容。
+        width = 880, height = 605, alt = "保障率权衡曲线", deleteFile = FALSE
       )
     })
 
@@ -222,7 +223,8 @@ mod_eval_server <- function(id, ctx) {
       )
       list(
         src = residual_registered_png, contentType = "image/png",
-        width = "100%", alt = "注册用户残差诊断图", deleteFile = FALSE
+        # 原图 1600×1300，按比例缩到 880×715 显示，避免溢出遮挡下方内容。
+        width = 880, height = 715, alt = "注册用户残差诊断图", deleteFile = FALSE
       )
     })
 
@@ -232,7 +234,8 @@ mod_eval_server <- function(id, ctx) {
       )
       list(
         src = residual_casual_png, contentType = "image/png",
-        width = "100%", alt = "临时用户残差诊断图", deleteFile = FALSE
+        # 原图 1600×1300，按比例缩到 880×715 显示，避免溢出遮挡下方内容。
+        width = 880, height = 715, alt = "临时用户残差诊断图", deleteFile = FALSE
       )
     })
 

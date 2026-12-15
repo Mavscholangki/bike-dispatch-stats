@@ -46,6 +46,22 @@ eval_fmt_num <- function(x, digits = 2) formatC(as.numeric(x), format = "f", dig
 mod_eval_ui <- function(id) {
   ns <- NS(id)
   tagList(
+    # 图片容器约束：图片永远不超过内容宽度、按比例缩放、块级排布，
+    # 与下方的表格之间保留明确间距，避免图片按原始像素撑开页面压住表格。
+    tags$style(HTML("
+      .eval-figure img {
+        display: block;
+        max-width: 100%;
+        height: auto !important;
+      }
+      .eval-figure {
+        margin-bottom: 24px;
+      }
+      .eval-figure + .shiny-html-output,
+      .eval-figure + .shiny-text-output {
+        margin-top: 12px;
+      }
+    ")),
     h3("策略评估"),
     p("口径：所有数字与图表都由 code/scripts/25–28 生成，页面只读产物；
       细节见 docs/strategy-test.md、docs/tradeoff.md、docs/residual-diagnostic.md、
@@ -66,7 +82,7 @@ mod_eval_ui <- function(id) {
       tabPanel(
         "保障率权衡",
         h4("保障率 vs 期望短缺 / 期望冗余"),
-        div(style = "margin-bottom: 18px;", imageOutput(ns("tradeoff_plot"))),
+        div(class = "eval-figure", imageOutput(ns("tradeoff_plot"))),
         tableOutput(ns("recommended_table")),
         textOutput(ns("recommended_note"))
       ),
@@ -75,8 +91,8 @@ mod_eval_ui <- function(id) {
         h4("需求回归残差诊断（log1p 尺度，训练集）"),
         p("两个生产模型各一张 2×2 图：残差 vs 拟合值、学生化残差 QQ 图、
           尺度-位置图、学生化残差 vs 杠杆。"),
-        div(style = "margin-bottom: 18px;", imageOutput(ns("residual_registered_plot"))),
-        div(style = "margin-bottom: 18px;", imageOutput(ns("residual_casual_plot"))),
+        div(class = "eval-figure", imageOutput(ns("residual_registered_plot"))),
+        div(class = "eval-figure", imageOutput(ns("residual_casual_plot"))),
         tableOutput(ns("residual_summary_table"))
       ),
       tabPanel(
@@ -187,7 +203,7 @@ mod_eval_server <- function(id, ctx) {
       )
     }, striped = TRUE, hover = TRUE, spacing = "s")
 
-    output$tradeoff_plot <- renderImage({
+    output$tradeoff_plot <- renderImage(deleteFile = FALSE, {
       eval_need_file(tradeoff_png, "请先运行 Rscript code/scripts/27_tradeoff.R。")
       list(
         src = tradeoff_png, contentType = "image/png",
@@ -217,7 +233,7 @@ mod_eval_server <- function(id, ctx) {
       )
     })
 
-    output$residual_registered_plot <- renderImage({
+    output$residual_registered_plot <- renderImage(deleteFile = FALSE, {
       eval_need_file(
         residual_registered_png, "请先运行 Rscript code/scripts/26_residual_diagnostics.R。"
       )
@@ -228,7 +244,7 @@ mod_eval_server <- function(id, ctx) {
       )
     })
 
-    output$residual_casual_plot <- renderImage({
+    output$residual_casual_plot <- renderImage(deleteFile = FALSE, {
       eval_need_file(
         residual_casual_png, "请先运行 Rscript code/scripts/26_residual_diagnostics.R。"
       )

@@ -19,6 +19,10 @@
 | `poisson.md` | `code/scripts/22_poisson.R` |
 | `model-selection.md` | `code/scripts/23_model_selection.R` |
 | `coef-regress.md` | `code/scripts/24_coef_regress.R` |
+| `strategy-test.md` | `code/scripts/25_strategy_compare.R` |
+| `residual-diagnostic.md` | `code/scripts/26_residual_diagnostics.R` |
+| `tradeoff.md` | `code/scripts/27_tradeoff.R` |
+| `seed-robustness.md` | `code/scripts/28_seed_robustness.R` |
 | `process/contributions.md` | `code/scripts/09_process_stats.R` |
 
 ## 手工维护

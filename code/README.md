@@ -32,6 +32,10 @@
 | `22_poisson.R` | `outputs/poisson.csv`、`docs/poisson.md` |
 | `23_model_selection.R` | `outputs/model_selection.csv`、`docs/model-selection.md` |
 | `24_coef_regress.R` | `outputs/coef_regress.csv`、`docs/coef-regress.md` |
+| `25_strategy_compare.R` | `outputs/strategy.csv`、`outputs/strategy_test.csv`、`docs/strategy-test.md` |
+| `26_residual_diagnostics.R` | `report/figs/residual_registered.png`、`report/figs/residual_casual.png`、`outputs/residual_diagnostic.csv`、`outputs/residual_summary.csv`、`docs/residual-diagnostic.md` |
+| `27_tradeoff.R` | `outputs/tradeoff.csv`、`outputs/tradeoff_recommended.csv`、`report/figs/tradeoff.png`、`docs/tradeoff.md` |
+| `28_seed_robustness.R` | `outputs/seed_robustness.csv`、`docs/seed-robustness.md` |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

@@ -102,8 +102,10 @@ plot_diagnostics <- function(target, train, fitted, path) {
   n <- nrow(train)
   p <- length(stats::coef(fitted))
 
+  # 必须用 Windows 的 GDI 设备画中文：GDI 会按字体链接自动补上中文字形；
+  # cairo 设备没有字体链接，默认字体会把中文画成方框（豆腐块）。
   grDevices::png(
-    path, width = 1600, height = 1300, res = 140, type = "cairo"
+    path, width = 1600, height = 1300, pointsize = 16, type = "windows"
   )
   graphics::par(mfrow = c(2, 2), mar = c(4, 4, 2.5, 1), cex.lab = 1.2, cex.axis = 1.1)
 

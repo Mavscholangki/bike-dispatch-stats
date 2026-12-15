@@ -70,18 +70,28 @@ service_level_row <- function(total_pred, residuals, level) {
   q <- stats::quantile(residuals, probs = level, names = FALSE, type = 7)
   allocated <- pmax(0, as.numeric(total_pred) + q)
 
-  # 每个小时 × 每条训练残差构成一个需求场景。
-  # 逐小时调用 eval_metrics()，再对各小时的指标取平均；
-  # 与把所有场景拼成一个长向量后求平均等价，但不必展开巨大的外积。
+  # 每个小时 × 每条训练残差构成一个需求场景，逐小时对场景求短缺/冗余
+  # 的平均，再对各小时取平均。设 a = 预测 - 投放、r 为训练残差，需求
+  # 场景为 pmax(0, 预测 + r)，则短缺为 mean(max(0, a + r))；冗余按
+  # 需求是否截断分两段：r <= -预测 时需求为 0，冗余恒为投放量；
+  # -预测 < r <= -a 时冗余为 -a - r。对排序后的残差用累计和 +
+  # findInterval 闭式计算，与逐小时 eval_metrics() 展开场景的口径
+  # 完全等价，但复杂度从 O(n_h × n_r) 降到 O(n_h log n_r)，
+  # 决策台滑块才能满足交互响应要求。
   residuals <- as.numeric(residuals)
-  shortage <- numeric(length(allocated))
-  surplus <- numeric(length(allocated))
-  for (i in seq_along(allocated)) {
-    demand <- pmax(0, total_pred[i] + residuals)
-    m <- eval_metrics(rep(allocated[i], length(residuals)), demand)
-    shortage[i] <- m$mean_shortage
-    surplus[i] <- m$mean_surplus
-  }
+  r_sorted <- sort(residuals)
+  cs <- c(0, cumsum(r_sorted))
+  n_r <- length(r_sorted)
+  a <- as.numeric(total_pred) - allocated
+
+  # r > -a 的部分贡献短缺：a + r；r <= -a 的部分贡献 0。
+  j <- findInterval(-a, r_sorted)
+  shortage <- (cs[n_r + 1] - cs[j + 1] + a * (n_r - j)) / n_r
+  # r <= -预测 的部分需求截断到 0，冗余 = 投放量；其余用 -a - r。
+  j0 <- findInterval(-as.numeric(total_pred), r_sorted)
+  surplus <- (
+    allocated * j0 + (-a) * (j - j0) - (cs[j + 1] - cs[j0 + 1])
+  ) / n_r
 
   data.frame(
     service_level = level,

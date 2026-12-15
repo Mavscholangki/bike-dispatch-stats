@@ -49,6 +49,9 @@ mod_eval_ui <- function(id) {
     # 图片容器约束：图片永远不超过内容宽度、按比例缩放、块级排布，
     # 与下方的表格之间保留明确间距，避免图片按原始像素撑开页面压住表格。
     tags$style(HTML("
+      .eval-figure .shiny-image-output {
+        height: auto !important;
+      }
       .eval-figure img {
         display: block;
         max-width: 100%;
@@ -91,7 +94,9 @@ mod_eval_ui <- function(id) {
         h4("需求回归残差诊断（log1p 尺度，训练集）"),
         p("两个生产模型各一张 2×2 图：残差 vs 拟合值、学生化残差 QQ 图、
           尺度-位置图、学生化残差 vs 杠杆。"),
+        h5("注册用户模型"),
         div(class = "eval-figure", imageOutput(ns("residual_registered_plot"))),
+        h5("临时用户模型"),
         div(class = "eval-figure", imageOutput(ns("residual_casual_plot"))),
         tableOutput(ns("residual_summary_table"))
       ),

@@ -95,9 +95,12 @@ utils::write.csv(
 
 # ---- 图：保障率 vs 短缺 / 冗余 ----
 dir.create(file.path("report", "figs"), recursive = TRUE, showWarnings = FALSE)
+# 必须用 Windows 的 GDI 设备画中文：GDI 会按字体链接自动补上中文字形；
+# cairo 设备没有字体链接，默认字体会把中文画成方框（豆腐块）。
+# family 保持默认即可，指定未注册的字体名反而会告警并回退。
 grDevices::png(
   file.path("report", "figs", "tradeoff.png"),
-  width = 1600, height = 1100, res = 140, type = "cairo"
+  width = 1600, height = 1100, pointsize = 16, type = "windows"
 )
 graphics::par(mar = c(5, 5, 4, 5), cex.lab = 1.3, cex.axis = 1.15, cex.main = 1.4)
 

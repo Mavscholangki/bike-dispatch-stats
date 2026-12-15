@@ -47,6 +47,12 @@ PARTIAL_HOLIDAYS <- as.Date(c(
   "2012-04-16", "2012-10-08", "2012-11-12"
 ))
 
+# ---- 策略评估 ----
+# 三种投放策略对比统一使用的保障率，与决策台 / 运力页默认值一致。
+STRATEGY_LEVEL <- 0.90
+# 保障率权衡曲线的扫查区间（含端点）。
+TRADEOFF_LEVEL_RANGE <- c(0.80, 0.98)
+
 # ---- 异常值检测 ----
 # 按小时分层，上界 = Q3 + multiplier × IQR；3 为 Tukey 极端异常阈值。
 OUTLIER_IQR_MULTIPLIER <- 3

@@ -62,6 +62,9 @@ capacity_explain <- function(coefficient, model, elasticity, at_temp) {
   if (identical(coefficient, "(Intercept)")) {
     return("截距，没有对照基准，不单独解释弹性。")
   }
+  if (grepl(":", coefficient, fixed = TRUE)) {
+    return("日期类型与时段的交互项，表示该组合相对基准组合的额外变化，不单独换算弹性。")
+  }
   if (identical(coefficient, "temp_c_sq")) {
     return("气温二次项，已并入气温一次项的弹性，不单独解释。")
   }

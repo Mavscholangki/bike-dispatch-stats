@@ -43,6 +43,10 @@ coef_elasticity_table <- function(model, model_name, at_temp) {
     if (identical(term, "(Intercept)")) {
       return(NA_real_)
     }
+    if (grepl(":", term, fixed = TRUE)) {
+      # 交互项表示两个因子的组合效应，不能换算成单变量弹性。
+      return(NA_real_)
+    }
     if (identical(term, "temp_c")) {
       return(as.numeric(continuous_elasticity(model, "temp_c", at = at_temp)))
     }

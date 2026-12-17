@@ -5,8 +5,8 @@
 ## 口径
 
 - 两个模型使用同一套特征、同一个训练/测试划分（`SPLIT_METHOD = "day_random"`、`SPLIT_SEED = 42`）。
-- 对数线性模型：`log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit`，`lm()`。
-- 泊松模型：`target ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit`，`glm(family = poisson)`，响应为原始计数。
+- 对数线性模型：`log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit + date_type:hr`，`lm()`。
+- 泊松模型：`target ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit + date_type:hr`，`glm(family = poisson)`，响应为原始计数。
 - `target` 取 `registered` 或 `casual`。
 - 测试集 RMSE/MAE 都在原始计数尺度上计算：泊松用 `predict(type = "response")`，对数线性用 `expm1()` 反变换并截断到 0。
 - 离散度 = 残差偏差 / 残差自由度；泊松模型该值明显大于 1 时说明存在过度离散。
@@ -15,10 +15,10 @@
 
 | 目标 | 模型 | AIC | 残差偏差 | 残差自由度 | 离散度 | 测试 RMSE | 测试 MAE |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 注册用户 | 泊松 | 449311.6 | 362871.3 | 13922 | 26.06 | 66.47 | 44.71 |
-| 注册用户 | 对数线性 | 25618.4 | 5085.8 | 13922 | 0.37 | 75.40 | 48.29 |
-| 临时用户 | 泊松 | 155086.2 | 95244.0 | 13922 | 6.84 | 20.08 | 11.77 |
-| 临时用户 | 对数线性 | 26568.6 | 5443.8 | 13922 | 0.39 | 26.06 | 13.48 |
+| 注册用户 | 泊松 | 216097.5 | 129519.2 | 13853 | 9.35 | 44.56 | 27.72 |
+| 注册用户 | 对数线性 | 11012.9 | 1769.8 | 13853 | 0.13 | 45.94 | 28.38 |
+| 临时用户 | 泊松 | 139140.0 | 79159.8 | 13853 | 5.71 | 18.72 | 10.68 |
+| 临时用户 | 对数线性 | 24587.7 | 4677.5 | 13853 | 0.34 | 22.16 | 11.86 |
 
 ## 可比性限制
 
@@ -32,8 +32,8 @@
 
 ## 原尺度误差对照
 
-- 注册用户：测试集 RMSE 更低的是泊松模型（RMSE 66.47，MAE 44.71）。
-- 临时用户：测试集 RMSE 更低的是泊松模型（RMSE 20.08，MAE 11.77）。
+- 注册用户：测试集 RMSE 更低的是泊松模型（RMSE 44.56，MAE 27.72）。
+- 临时用户：测试集 RMSE 更低的是泊松模型（RMSE 18.72，MAE 10.68）。
 
 ## 产物
 

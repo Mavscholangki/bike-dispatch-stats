@@ -134,7 +134,7 @@ lines <- c(
   "",
   "## 口径",
   "",
-  "- 模型：`log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit`，`target` 为 `registered` 或 `casual`。",
+  "- 模型：`log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit + date_type:hr`，`target` 为 `registered` 或 `casual`。",
   "- 系数、标准误与 p 值取自 `summary(model)$coefficients`，p 值为双侧 t 检验。",
   "- `term` 列格式为 `<模型名>:<系数名>`，模型名取 `registered` 或 `casual`，例如 `registered:temp_c`；这样一张五列表可以同时容纳两个模型。",
   "- **连续变量**（`hum_pct`、`windspeed`、`yr`）：弹性 = 半弹性 `d log1p(y) / dx = beta`。`y` 较大时可读作每增加 1 单位需求变化的百分比，`y` 较小时只是近似。`yr` 是 0/1 指示，按每跨一年处理。",
@@ -142,7 +142,8 @@ lines <- c(
     "- **气温**：一次项与二次项合并，在训练集平均气温 %.2f°C 处取 `beta_temp_c + 2 × beta_temp_c_sq × temp`。`temp_c_sq` 行本身的弹性留空（NA），因为它已并入 `temp_c` 行，单独解释会重复计算。",
     typical_temp
   ),
-  "- **因子水平**（`mnth`、`hr`、`weathersit`、`date_type`）：弹性 = `exp(beta) - 1`，即相对基准水平的乘性变化；基准水平不单独成行。",
+  "- **因子水平**（`mnth`、`hr`、`weathersit`、`date_type`）：弹性 = `exp(beta) - 1`，即相对基准水平的乘性变化；基准水平不单独成行。模型含 `date_type:hr` 交互项，`date_type` 与 `hr` 的主效应是另一因子取基准水平时的相对变化。",
+  "- **交互项**（含 `:` 的项）：表示日期类型与时段组合相对基准组合的额外变化，弹性留空（NA），不单独换算。",
   "- **截距**：没有对照基准，弹性留空（NA）。",
   "- 入库模型经 `save_model()` 剥壳，`summary()` 无法再计算标准误；本脚本在同一训练集上重拟合，并核对系数与入库模型一致后再取系数矩阵。",
   "",
@@ -162,7 +163,7 @@ lines <- c(
   "## 局限",
   "",
   "- 弹性是 `log1p` 尺度上的局部近似，不等于因果效应；`y` 较小时百分比解读偏差更大。",
-  "- 模型只含主效应，交互项未进入生产模型，因此各变量弹性不随其他变量变化（气温除外，它随代入温度变化）。",
+  "- 模型含 `date_type:hr` 交互项，日期类型与时段的主效应弹性是另一因子取基准水平时的相对变化；交互项本身的弹性留空。",
   "- p 值基于正态误差与固定模型设定的经典假设，未做多重比较或模型选择后的修正。",
   "- 因子水平的弹性是相对基准的乘性变化，基准水平本身不出现在表中。"
 )

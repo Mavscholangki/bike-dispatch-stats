@@ -125,7 +125,7 @@ lines <- c(
   "",
   "## 口径",
   "",
-  "- 模型设定：`log1p(y) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit`。",
+  "- 模型设定：`log1p(y) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit + date_type:hr`。",
   "- 连续变量的半弹性 = `d log1p(y) / dx`。`y` 较大时 `log1p(y) ≈ log(y)`，可读作 `x` 每增加 1 单位需求变化的百分比；`y` 较小时只是近似。",
   sprintf(
     "- 气温保留二次项：`d log1p(y) / d temp = b_temp_c + 2 × b_temp_c_sq × temp`，按训练集平均气温 %.2f°C 代入。",
@@ -162,7 +162,7 @@ lines <- c(
   "",
   "- 弹性是模型系数在典型气温下的局部近似，不等于因果效应。",
   "- 因子变量的百分比变化在 `log1p` 尺度上是精确的乘性关系；换算成原始需求百分比时，`y` 较小时会有偏差。",
-  "- 模型只含主效应，没有交互项，因此各变量的弹性不随其他变量变化（气温除外，它随代入温度变化）。"
+  "- 模型含 `date_type:hr` 交互项：日期类型与时段的主效应弹性是另一因子取基准水平（`date_type = 普通工作日`、`hr = 0`）时的相对变化；交互项本身不单独换算弹性。"
 )
 
 dir.create("docs", showWarnings = FALSE)

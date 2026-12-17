@@ -151,8 +151,10 @@ lines <- c(
   "**结论**：",
   "",
   sprintf(
-    "1. 达标率最高的策略是 %s（%.1f%%）。",
-    STRATEGY_NAMES[[best]], 100 * cmp$fulfill_rate[cmp$strategy == best]
+    "1. 达标率最高的是 %s（%.1f%%）；分小时历史分位 %.1f%%，回归动态上界 %.1f%%。",
+    STRATEGY_NAMES[[best]], 100 * cmp$fulfill_rate[cmp$strategy == best],
+    100 * cmp$fulfill_rate[cmp$strategy == "hourly"],
+    100 * cmp$fulfill_rate[cmp$strategy == "dynamic"]
   ),
   sprintf(
     "2. %s 的短缺与冗余都显著低于 %s：平均短缺 %.2f → %.2f，平均冗余 %.2f → %.2f。",
@@ -161,21 +163,24 @@ lines <- c(
     surplus_hourly
   ),
   sprintf(
-    "3. %s 相对 %s：平均短缺高 %.2f，但平均冗余低 %.2f。",
+    "3. %s 相对 %s：平均短缺 %.2f → %.2f，平均冗余 %.2f → %.2f，平均投放 %.2f → %.2f，达标率 %.1f%% → %.1f%%。",
     STRATEGY_NAMES[["dynamic"]], STRATEGY_NAMES[["hourly"]],
-    shortage_dynamic - shortage_hourly, surplus_hourly - surplus_dynamic
+    shortage_hourly, shortage_dynamic, surplus_hourly, surplus_dynamic,
+    cmp$mean_allocated[cmp$strategy == "hourly"],
+    cmp$mean_allocated[cmp$strategy == "dynamic"],
+    100 * cmp$fulfill_rate[cmp$strategy == "hourly"],
+    100 * cmp$fulfill_rate[cmp$strategy == "dynamic"]
   ),
   sprintf(
-    "即每再减少 1 辆/小时的短缺，要多付出约 %.1f 辆/小时的冗余；",
-    (surplus_hourly - surplus_dynamic) / (shortage_hourly - shortage_dynamic)
+    "回归动态上界 的平均投放量、平均短缺与平均冗余都是三者中最低，代价是达标率比历史分位策略低 %.1f 个百分点；",
+    100 * (cmp$fulfill_rate[cmp$strategy == "hourly"] - cmp$fulfill_rate[cmp$strategy == "dynamic"])
   ),
-  "因此备车策略的取舍是：偏向保障需求选分小时历史分位，偏向控制闲置成本选回归动态上界，",
-  "默认推荐回归动态上界（与决策台 F12 口径一致，达标率最高且冗余最低）。"
+  "因此默认推荐回归动态上界（与决策台 F12 口径一致）。"
 )
 
 writeLines(lines, "docs/strategy-test.md", useBytes = TRUE)
 cat(sprintf(
-  "策略对比完成：测试 %d 小时，保障率 %.0f%%，最佳策略 %s（达标率 %.1f%%）\n",
+  "策略对比完成：测试 %d 小时，保障率 %.0f%%，达标率最高 %s（%.1f%%）\n",
   nrow(test), 100 * STRATEGY_LEVEL, STRATEGY_NAMES[[best]],
   100 * cmp$fulfill_rate[cmp$strategy == best]
 ))

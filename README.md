@@ -28,6 +28,10 @@ bike-dispatch-stats/
 
 ## 快速开始
 
+**Windows 一键启动**：双击根目录的 `start.bat`（等价于 `Rscript code/env/launch.R`）。它依次检查依赖、缺产物时重跑管线、启动系统并打开浏览器。前提是 `Rscript` 在 PATH 中：把 R 的 `bin` 目录（如 `D:\ProgrammeFiles\R\R-4.6.1\bin`）加入 PATH，重开窗口后生效。
+
+也可以手动执行各步：
+
 ```sh
 Rscript code/env/check.R   # 检查 R 版本与依赖
 Rscript code/env/setup.R   # 安装缺失依赖

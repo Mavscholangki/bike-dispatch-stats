@@ -1,5 +1,8 @@
 * text=auto eol=lf
 
+# Windows 批处理必须用 CRLF，否则 cmd 无法正确解析
+*.bat text eol=crlf
+
 # 数据文件保留原始字节，不做换行转换
 *.csv -text
 

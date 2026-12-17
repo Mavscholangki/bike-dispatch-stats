@@ -16,6 +16,7 @@
 | `01_missing_hours.R` | `docs/missing-hours.md` |
 | `02_clean.R` | `data/processed/hour_clean.rds` |
 | `03_eda.R` | `report/figs/` 下的探索性图表 |
+| `04_roc.R` | `report/figs/roc.png`、`outputs/scores.csv`、`outputs/classify_metrics.csv`、`docs/classify-roc.md` |
 | `09_process_stats.R` | `docs/process/contributions.md` |
 | `10_date_types.R` | `docs/date-types.md` |
 | `11_split.R` | `data/processed/split.rds` |
@@ -36,6 +37,10 @@
 | `26_residual_diagnostics.R` | `report/figs/residual_registered.png`、`report/figs/residual_casual.png`、`outputs/residual_diagnostic.csv`、`outputs/residual_summary.csv`、`docs/residual-diagnostic.md` |
 | `27_tradeoff.R` | `outputs/tradeoff.csv`、`outputs/tradeoff_recommended.csv`、`report/figs/tradeoff.png`、`docs/tradeoff.md` |
 | `28_seed_robustness.R` | `outputs/seed_robustness.csv`、`docs/seed-robustness.md` |
+| `29_fit_lr.R` | `models/classify_lr.rds`、`outputs/scores.csv`（`classify_lr`）、`outputs/classify_metrics.csv` |
+| `30_fit_nb.R` | `models/classify_nb.rds`、`outputs/scores.csv`（`classify_nb`）、`outputs/classify_metrics.csv` |
+| `31_fit_bn.R` | `models/classify_bn.rds`、`report/figs/bn_structure.png`、`outputs/scores.csv`（`classify_bn`）、`outputs/classify_metrics.csv` |
+| `32_coef_classify.R` | `outputs/coef_classify.csv`、`docs/classify-coef.md` |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

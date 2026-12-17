@@ -3,6 +3,10 @@
 
 source(file.path(testthat::test_path(), "..", "R", "constants.R"), local = FALSE)
 source(file.path(testthat::test_path(), "..", "R", "contract.R"), local = FALSE)
+source(file.path(testthat::test_path(), "..", "R", "restore_units.R"), local = FALSE)
+source(file.path(testthat::test_path(), "..", "R", "merge_weather.R"), local = FALSE)
+source(file.path(testthat::test_path(), "..", "R", "classify_date.R"), local = FALSE)
+source(file.path(testthat::test_path(), "..", "R", "clean.R"), local = FALSE)
 source(file.path(testthat::test_path(), "..", "R", "make_split.R"), local = FALSE)
 source(file.path(testthat::test_path(), "..", "R", "outputs.R"), local = FALSE)
 source(file.path(testthat::test_path(), "..", "R", "features_classify.R"), local = FALSE)
@@ -12,7 +16,11 @@ source(file.path(testthat::test_path(), "..", "R", "upper_to_service.R"), local 
 source(file.path(testthat::test_path(), "..", "R", "allocation.R"), local = FALSE)
 source(file.path(testthat::test_path(), "..", "R", "scenario.R"), local = FALSE)
 
-clean <- readRDS(file.path(testthat::test_path(), "..", "..", "data", "processed", "hour_clean.rds"))
+raw <- read.csv(
+  file.path(testthat::test_path(), "..", "..", "data", "raw", "hour.csv"),
+  stringsAsFactors = FALSE
+)
+clean <- clean_hour(raw)
 models <- list(
   lr = load_model(file.path(testthat::test_path(), "..", "..", "models", "classify_lr.rds")),
   registered = load_model(file.path(testthat::test_path(), "..", "..", "models", "regress_registered.rds")),

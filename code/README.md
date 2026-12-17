@@ -41,6 +41,7 @@
 | `30_fit_nb.R` | `models/classify_nb.rds`、`outputs/scores.csv`（`classify_nb`）、`outputs/classify_metrics.csv` |
 | `31_fit_bn.R` | `models/classify_bn.rds`、`report/figs/bn_structure.png`、`outputs/scores.csv`（`classify_bn`）、`outputs/classify_metrics.csv` |
 | `32_coef_classify.R` | `outputs/coef_classify.csv`、`docs/classify-coef.md` |
+| `33_run_all.R` | 按依赖顺序重跑上表全部脚本（跳过 `09_process_stats.R`） |
 
 编号只用于区分脚本，不代表执行顺序。`data/processed/` 与 `outputs/` 下的产物不入库，需要时按上表重跑。
 

@@ -23,6 +23,8 @@
 | `residual-diagnostic.md` | `code/scripts/26_residual_diagnostics.R` |
 | `tradeoff.md` | `code/scripts/27_tradeoff.R` |
 | `seed-robustness.md` | `code/scripts/28_seed_robustness.R` |
+| `classify-roc.md` | `code/scripts/04_roc.R` |
+| `classify-coef.md` | `code/scripts/32_coef_classify.R` |
 | `process/contributions.md` | `code/scripts/09_process_stats.R` |
 
 ## 手工维护

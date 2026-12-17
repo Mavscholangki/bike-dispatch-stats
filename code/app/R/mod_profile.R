@@ -36,9 +36,14 @@ mod_profile_ui <- function(id) {
     tableOutput(ns("missing_table")),
     hr(),
     h4("清洗前后对比"),
-    p("清洗只做结构变换，不删除行；量纲还原、天气合并与日期类型细分见 docs/。"),
+    p("清洗只做结构变换，不删除行。下面先给出行列变化，再给出量纲还原与天气合并的具体示例。"),
     tableOutput(ns("clean_compare")),
     tableOutput(ns("clean_columns")),
+    h5("量纲还原示例（第一条记录）"),
+    tableOutput(ns("unit_example")),
+    h5("天气等级合并（4 级并入 3 级）"),
+    tableOutput(ns("weather_merge")),
+    textOutput(ns("atemp_note")),
     hr(),
     h4("探索性图表"),
     p("图由 code/scripts/03_eda.R 生成。"),
@@ -119,6 +124,45 @@ mod_profile_server <- function(id, ctx) {
         字段 = c(removed, added)
       )
     }, striped = TRUE, hover = TRUE, spacing = "s")
+
+    output$unit_example <- renderTable({
+      r <- raw_data()[1, ]
+      c1 <- clean_data()[1, ]
+      data.frame(
+        字段 = c("temp → temp_c", "atemp → atemp_c", "hum → hum_pct", "windspeed → windspeed"),
+        清洗前 = c(
+          sprintf("%.4f", r$temp), sprintf("%.4f", r$atemp),
+          sprintf("%.2f", r$hum), sprintf("%.1f", r$windspeed)
+        ),
+        清洗后 = c(
+          sprintf("%.2f°C", c1$temp_c), sprintf("%.2f°C", c1$atemp_c),
+          sprintf("%.0f%%", c1$hum_pct), sprintf("%.1f km/h", c1$windspeed)
+        ),
+        check.names = FALSE
+      )
+    }, striped = TRUE, hover = TRUE, spacing = "s")
+
+    output$weather_merge <- renderTable({
+      d <- raw_data()
+      clean <- clean_data()
+      before <- as.integer(table(factor(d$weathersit, levels = 1:4)))
+      after <- as.integer(table(factor(clean$weathersit, levels = 1:3)))
+      data.frame(
+        等级 = 1:4,
+        清洗前 = before,
+        清洗后 = c(after, 0L),
+        check.names = FALSE
+      )
+    }, striped = TRUE, hover = TRUE, spacing = "s")
+
+    output$atemp_note <- renderText({
+      vt <- vif_data()
+      vif_temp <- vt$vif[vt$variable == "temp"]
+      sprintf(
+        "atemp（体感温度）与 temp 高度相关（VIF 约 %.0f），清洗数据保留 atemp_c 以便复核；特征阶段只保留一个温度列，见上方共线诊断。",
+        vif_temp
+      )
+    })
 
     output$figures <- renderUI({
       files <- c(

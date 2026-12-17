@@ -34,7 +34,7 @@ fit_poisson_model <- function(d, target) {
   form <- stats::as.formula(
     paste0(
       target, " ~ yr + mnth + temp_c + temp_c_sq + ",
-      "hum_pct + windspeed + hr + date_type + weathersit"
+      "hum_pct + windspeed + hr + date_type + weathersit + date_type:hr"
     ),
     env = globalenv()
   )

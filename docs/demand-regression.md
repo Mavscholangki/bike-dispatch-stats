@@ -13,7 +13,7 @@
 响应变量取 `log1p(registered)` 与 `log1p(casual)`，在训练集上用 `lm()` 拟合：
 
 ```text
-log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit
+log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date_type + weathersit + date_type:hr
 ```
 
 - `target` 为 `registered` 或 `casual`。
@@ -21,6 +21,7 @@ log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed + hr + date
 - `mnth`、`hr`、`date_type`、`weathersit` 为因子。`mnth` 保留 1–12 月，`hr` 保留 0–23 时，`date_type` 的水平取 `code/R/constants.R` 中的 `DATE_TYPES`，`weathersit` 取合并后的 1、2、3 级。保留完整水平可让训练集与测试集的设计矩阵一致。
 - `temp_c` 与 `temp_c_sq` 同时进入模型，二次项由 `build_demand_features()` 构造。需求对气温通常不是单调的，保留二次项可以表达一个最适温度；只保留一次项会把曲线压成直线。
 - `hum_pct`、`windspeed` 为数值项。
+- `date_type:hr` 是日期类型与时段的交互项：不同日期类型的小时曲线形状不同（工作日有早晚高峰、周末是单峰），主效应只能让曲线平移，交互项允许形状不同。该设定来自 `docs/model-selection.md` 的对照实验（`temp_sq_date_hr`）。
 
 选择对数线性设定的理由：租借量是非负计数，分布右偏，取 `log1p` 后残差更接近同方差与正态，也把“气温、湿度等对需求的影响近似为乘性”这层结构写进模型。`log1p` 而非 `log` 是为了容纳 `casual` 中大量为 0 的小时。
 
@@ -67,7 +68,7 @@ Rscript code/scripts/18_fit_casual.R
 
 ## 局限
 
-- 只含主效应，没有引入日期类型与时段、天气与气温的交互项。
+- 含 `date_type:hr` 交互项（69 个交互系数）：日期类型与时段的主效应是另一因子取基准水平时的相对变化，交互项不能换算成单变量弹性，系数表里留空。
 - 未使用 `season`；季节信息主要由月份、气温与天气等级承担。
 - 年份按线性项处理，只有两年数据，不能外推到更远的年份。
 - 预测区间基于线性模型的正态误差假设，长尾时段可能偏窄。

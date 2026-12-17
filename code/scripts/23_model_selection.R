@@ -90,7 +90,7 @@ target_section <- function(target) {
     reasons,
     "",
     sprintf(
-      "**该目标建议采用：%s**（测试集 RMSE %s，MAE %s）。",
+      "**该目标已采用：%s**（测试集 RMSE %s，MAE %s）。",
       best$label, fmt(best$test_rmse), fmt(best$test_mae)
     ),
     ""
@@ -122,7 +122,7 @@ lines <- c(
   "- 气温二次项是否值得保留，以上表测试集 RMSE 与 AIC 的联合变化为准；两者方向不一致时优先看测试集原尺度误差。",
   "- 交互项的自由度代价较高：即使训练集指标改善，只要测试集 RMSE 没有低于参照，就不采纳，避免过拟合。",
   "- AIC 只在响应同为 `log1p(target)` 的候选之间可比；本表不包含泊松模型，跨分布的 AIC 对照见 `docs/poisson.md`。",
-  "- 本记录只做设定比较，不改变 `models/` 下的生产模型；若要落地交互项，需另行重训并更新预测与指标产物。",
+  "- 生产模型已采用各目标「已采用」的设定（`code/R/fit_demand.R` 的公式含 `date_type:hr`）；`models/` 与下游预测、指标已按该设定重训。",
   "- 所有数值可由 `outputs/model_selection.csv` 复算，或重跑本脚本复现。",
   "",
   "## 产物",

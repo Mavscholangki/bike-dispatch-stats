@@ -30,6 +30,9 @@ predict_nb <- function(model, d) {
   if (!inherits(model, "naiveBayes")) {
     stop("model 必须是 naiveBayes 对象", call. = FALSE)
   }
+  if (!requireNamespace("e1071", quietly = TRUE)) {
+    stop("需要安装 e1071 包以加载 predict.naiveBayes 方法", call. = FALSE)
+  }
   feat <- features_classify(d)
   raw_prob <- stats::predict(model, newdata = feat, type = "raw")
   prob <- as.numeric(raw_prob[, "1"])

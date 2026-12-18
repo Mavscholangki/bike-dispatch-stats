@@ -78,7 +78,7 @@ knitr::include_graphics(fig("hour-date-type-heatmap.png"))
 - 题注编号是**手写**的（`图 1`、`表 1`），正文引用也写「图 1」「表 5」；调整顺序要手动改号。
 - 图内现在有 ggplot 的标题 → 与题注会双重。建议裁掉顶部标题带（`roc`、`bn_structure` 是标题+副标题两行）。
   **不要覆盖 `figs/` 里脚本生成的图**：裁好的图另存到 `report/figs-clean/`（新建），
-  然后 `knitr::include_graphics(fig("../figs-clean/roc.png"))` 或直接写路径。
+  然后 `knitr::include_graphics("figs-clean/roc.png")`（chunk 的 wd 是 report/）。
   残差图是 2×2 组图，子图小标题（「残差 vs 拟合值」等）保留。
 - 截图：把 `decision.png` 放进 `figs/screenshots/`，用下面这段（文件不在就跳过）：
 

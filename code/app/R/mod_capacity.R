@@ -116,36 +116,39 @@ capacity_explain <- function(coefficient, model, elasticity, at_temp) {
 
 mod_capacity_ui <- function(id) {
   ns <- NS(id)
-  tagList(
+  div(
+    class = "page-card",
     h3("运力分析"),
     tabsetPanel(
       id = ns("tabs"),
       tabPanel(
         "运力测算",
         h4("双响应需求预测"),
-        p("口径：测试集逐小时预测在一天 24 个时点上的平均值（辆/小时）。注册用户与临时用户分别由两个对数线性模型给出。"),
-        tableOutput(ns("hourly_prediction")),
+        tags$details(
+          tags$summary("逐小时预测（24 小时）"),
+          tableOutput(ns("hourly_prediction"))
+        ),
         hr(),
         h4("保障率与备车数"),
-        p("保障率为需求不超过备车数的目标概率。用训练集总需求残差的经验分布换算，不假设正态；口径见 docs/capacity-and-elasticity-methods.md。"),
         sliderInput(
           ns("service_level"), "保障率",
           min = 0.50, max = 0.99, value = 0.90, step = 0.01
         ),
         tableOutput(ns("service_level")),
-        textOutput(ns("service_level_note")),
         hr(),
         h4("区域配比"),
-        p("按注册用户与临时用户的预测需求占比推断投放配比。这是人群占比推断，不是地理数据。"),
-        tableOutput(ns("allocation")),
-        textOutput(ns("allocation_note"))
+        p("按注册 / 临时用户的预测需求占比推断"),
+        tableOutput(ns("allocation"))
       ),
       tabPanel(
         "系数解读",
         h4("回归系数与弹性"),
-        p("系数来自 log1p 需求回归；弹性为连续变量的半弹性或因子水平相对基准的乘性变化。入库模型已剥壳，标准误需在同一训练集上重拟合后取得，系数已与入库模型核对一致。"),
-        tableOutput(ns("coefficients")),
-        textOutput(ns("coef_note"))
+        selectInput(
+          ns("coef_view"), "显示",
+          choices = c("关键变量" = "key", "全部主效应" = "main", "全部（含交互项）" = "all"),
+          selected = "key", width = "200px"
+        ),
+        tableOutput(ns("coefficients"))
       )
     )
   )
@@ -333,6 +336,20 @@ mod_capacity_server <- function(id, ctx) {
       at_temp <- mean(train_data()$temp_c)
       coefficient <- sub("^[^:]+:", "", tab$term)
       model <- sub(":.*$", "", tab$term)
+      view <- if (is.null(input$coef_view)) "key" else input$coef_view
+      if (identical(view, "key")) {
+        keep <- coefficient %in% c(
+          "yr", "temp_c", "hum_pct", "windspeed", "weathersit2", "weathersit3",
+          "date_type部分放假日", "date_type全民节假日", "date_type周末"
+        )
+      } else if (identical(view, "main")) {
+        keep <- !grepl(":", coefficient, fixed = TRUE)
+      } else {
+        keep <- rep(TRUE, nrow(tab))
+      }
+      tab <- tab[keep, , drop = FALSE]
+      coefficient <- coefficient[keep]
+      model <- model[keep]
       data.frame(
         模型 = capacity_model_label(model),
         项 = coefficient,

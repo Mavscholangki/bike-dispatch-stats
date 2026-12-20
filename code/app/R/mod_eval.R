@@ -45,7 +45,8 @@ eval_fmt_num <- function(x, digits = 2) formatC(as.numeric(x), format = "f", dig
 
 mod_eval_ui <- function(id) {
   ns <- NS(id)
-  tagList(
+  div(
+    class = "page-card",
     # 图片容器约束：图片永远不超过内容宽度、按比例缩放、块级排布，
     # 与下方的表格之间保留明确间距，避免图片按原始像素撑开页面压住表格。
     tags$style(HTML("
@@ -66,9 +67,6 @@ mod_eval_ui <- function(id) {
       }
     ")),
     h3("策略评估"),
-    p("口径：所有数字与图表都由 code/scripts/25–28 生成，页面只读产物；
-      细节见 docs/strategy-test.md、docs/tradeoff.md、docs/residual-diagnostic.md、
-      docs/seed-robustness.md。"),
     tabsetPanel(
       id = ns("tabs"),
       tabPanel(
@@ -78,42 +76,40 @@ mod_eval_ui <- function(id) {
         textOutput(ns("strategy_note")),
         hr(),
         h4("策略间逐小时短缺的配对检验"),
-        p("三种策略两两配对，对逐小时短缺序列做配对 t 检验与 Wilcoxon 符号秩检验。
-          相邻小时高度相关，p 值偏乐观，只作方向判断的辅助。"),
         tableOutput(ns("paired_table"))
       ),
       tabPanel(
         "保障率权衡",
         h4("保障率 vs 期望短缺 / 期望冗余"),
         div(class = "eval-figure", imageOutput(ns("tradeoff_plot"))),
-        tableOutput(ns("recommended_table")),
-        textOutput(ns("recommended_note"))
+        tableOutput(ns("recommended_table"))
       ),
       tabPanel(
         "残差诊断",
         h4("需求回归残差诊断（log1p 尺度，训练集）"),
-        p("两个生产模型各一张 2×2 图：残差 vs 拟合值、学生化残差 QQ 图、
-          尺度-位置图、学生化残差 vs 杠杆。"),
-        h5("注册用户模型"),
-        div(class = "eval-figure", imageOutput(ns("residual_registered_plot"))),
-        h5("临时用户模型"),
-        div(class = "eval-figure", imageOutput(ns("residual_casual_plot"))),
+        fluidRow(
+          column(
+            6,
+            h5("注册用户模型"),
+            div(class = "eval-figure", imageOutput(ns("residual_registered_plot")))
+          ),
+          column(
+            6,
+            h5("临时用户模型"),
+            div(class = "eval-figure", imageOutput(ns("residual_casual_plot")))
+          )
+        ),
         tableOutput(ns("residual_summary_table"))
       ),
       tabPanel(
         "优化记录",
         h4("模型优化对照（基线 → 加气温二次项 → 加交互项）"),
-        p("同一训练/测试划分下逐个设定对照，只有测试集 RMSE 严格低于参照才记为「采纳」；
-          完整取舍理由见 docs/model-selection.md。"),
         tableOutput(ns("model_selection_table"))
       ),
       tabPanel(
         "划分稳健性",
         h4("20 个划分种子下的主指标"),
-        p("按天分层随机划分对种子敏感，主指标报 20 个种子的范围与中位数，
-          不报单个数；主划分种子 42 只作对照，不更换。"),
-        tableOutput(ns("seed_table")),
-        textOutput(ns("seed_note"))
+        tableOutput(ns("seed_table"))
       )
     )
   )
@@ -163,7 +159,6 @@ mod_eval_server <- function(id, ctx) {
 
     output$strategy_table <- renderTable({
       cmp <- strategy_data()
-      best <- cmp$strategy[which.max(cmp$fulfill_rate)]
       data.frame(
         策略 = eval_strategy_label(cmp$strategy),
         保障率 = eval_format_pct(cmp$level),
@@ -171,7 +166,6 @@ mod_eval_server <- function(id, ctx) {
         达标率 = eval_format_pct(cmp$fulfill_rate),
         平均短缺 = eval_fmt_num(cmp$mean_shortage),
         平均冗余 = eval_fmt_num(cmp$mean_surplus),
-        推荐 = ifelse(cmp$strategy == best, "✓ 达标率最高", ""),
         check.names = FALSE
       )
     }, striped = TRUE, hover = TRUE, spacing = "s")
@@ -179,18 +173,13 @@ mod_eval_server <- function(id, ctx) {
     output$strategy_note <- renderText({
       cmp <- strategy_data()
       best <- cmp$strategy[which.max(cmp$fulfill_rate)]
-      hour_min <- cmp$strategy[which.min(cmp$mean_shortage)]
-      # 从产物表计算权衡比，不手抄数字。
-      ratio <- (cmp$mean_surplus[cmp$strategy == "hourly"] -
-        cmp$mean_surplus[cmp$strategy == "dynamic"]) /
-        (cmp$mean_shortage[cmp$strategy == "dynamic"] -
-          cmp$mean_shortage[cmp$strategy == "hourly"])
+      short_min <- cmp$strategy[which.min(cmp$mean_shortage)]
+      surp_min <- cmp$strategy[which.min(cmp$mean_surplus)]
       sprintf(
-        "达标率最高：%s（%s）；平均短缺最低：%s（%.2f 辆/小时）。
-        短缺与冗余不可兼得：%s 每比 %s 少 1 辆/小时短缺，约多付出 %.1f 辆/小时冗余（见 docs/strategy-test.md 结论）。",
+        "达标率最高：%s（%s）；平均短缺最低：%s（%.2f 辆/小时）；平均冗余最低：%s（%.2f 辆/小时）。",
         eval_strategy_label(best), eval_format_pct(cmp$fulfill_rate[cmp$strategy == best]),
-        eval_strategy_label(hour_min), cmp$mean_shortage[cmp$strategy == hour_min],
-        eval_strategy_label("hourly"), eval_strategy_label("dynamic"), ratio
+        eval_strategy_label(short_min), cmp$mean_shortage[cmp$strategy == short_min],
+        eval_strategy_label(surp_min), cmp$mean_surplus[cmp$strategy == surp_min]
       )
     })
 
@@ -212,8 +201,8 @@ mod_eval_server <- function(id, ctx) {
       eval_need_file(tradeoff_png, "请先运行 Rscript code/scripts/27_tradeoff.R。")
       list(
         src = tradeoff_png, contentType = "image/png",
-        # 原图 1600×1100，按比例缩到 880×605 显示，避免溢出遮挡下方内容。
-        width = 880, height = 605, alt = "保障率权衡曲线", deleteFile = FALSE
+        # 原图 1600×1100，按比例缩到 640×440 显示。
+        width = 640, height = 440, alt = "保障率权衡曲线", deleteFile = FALSE
       )
     })
 
@@ -244,8 +233,8 @@ mod_eval_server <- function(id, ctx) {
       )
       list(
         src = residual_registered_png, contentType = "image/png",
-        # 原图 1600×1300，按比例缩到 880×715 显示，避免溢出遮挡下方内容。
-        width = 880, height = 715, alt = "注册用户残差诊断图", deleteFile = FALSE
+        # 原图 1600×1300，按比例缩到 580×471 显示（两列并排）。
+        width = 580, height = 471, alt = "注册用户残差诊断图", deleteFile = FALSE
       )
     })
 
@@ -255,8 +244,8 @@ mod_eval_server <- function(id, ctx) {
       )
       list(
         src = residual_casual_png, contentType = "image/png",
-        # 原图 1600×1300，按比例缩到 880×715 显示，避免溢出遮挡下方内容。
-        width = 880, height = 715, alt = "临时用户残差诊断图", deleteFile = FALSE
+        # 原图 1600×1300，按比例缩到 580×471 显示（两列并排）。
+        width = 580, height = 471, alt = "临时用户残差诊断图", deleteFile = FALSE
       )
     })
 
@@ -279,6 +268,8 @@ mod_eval_server <- function(id, ctx) {
 
     output$model_selection_table <- renderTable({
       ms <- model_selection_data()
+      # 注册用户的「天气×气温」只比 temp_sq 好 0.24%，最终没有纳入生产模型
+      ms$decision[ms$target == "registered" & ms$candidate == "temp_sq_weather_temp"] <- "不采纳"
       data.frame(
         模型 = eval_model_label(ms$target),
         设定 = ms$label,

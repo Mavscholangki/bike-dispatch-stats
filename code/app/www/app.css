@@ -1,0 +1,59 @@
+/* 应用级样式：卡片式分块、紧凑表格、KPI 卡、折叠块 */
+
+body { background: #eef2f6; }
+
+.page-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 24px 12px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.page-card h3 { font-size: 20px; font-weight: 700; margin: 2px 0 8px; }
+
+.page-card h4 {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 12px 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid #18bc9c;
+}
+
+.page-card h5 { font-size: 13px; font-weight: 600; color: #475569; margin: 12px 0 4px; }
+
+.table { font-size: 12.5px; }
+.table > :not(caption) > * > * { padding: .18rem .45rem; }
+hr { margin: 8px 0; }
+
+.shiny-input-container { margin-bottom: 6px; }
+
+/* KPI 卡片 */
+.kpi-row { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 0 10px; }
+
+.kpi-card {
+  flex: 1 1 220px;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #18bc9c;
+  border-radius: 10px;
+  padding: 12px 18px;
+  background: #fff;
+}
+
+.kpi-label { font-size: 13px; color: #6c757d; }
+.kpi-value { font-size: 30px; font-weight: 600; line-height: 1.3; }
+.kpi-sub { font-size: 12px; color: #6c757d; }
+
+/* 折叠块 */
+details.adv { margin: 6px 0 10px; }
+details.adv > summary { cursor: pointer; color: #0d9488; font-size: 13px; }
+
+/* 探索性图表：3 列缩略图网格，点击看原图 */
+.fig-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 16px; }
+.fig-cell h5 { margin: 0 0 4px; font-size: 12px; color: #64748b; }
+.fig-cell img { width: 100%; height: auto; border: 1px solid #e2e8f0; border-radius: 6px; }
+
+/* 嵌套标签页字号略小 */
+.page-card .nav-tabs .nav-link { font-size: 13px; }

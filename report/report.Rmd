@@ -258,6 +258,7 @@ tab5 <- ms[, c("target", "label", "reference", "aic", "adj_r2", "test_rmse", "te
 tab5$target <- ifelse(tab5$target == "registered", "注册用户", "临时用户")
 tab5$reference[is.na(tab5$reference)] <- "—"
 names(tab5) <- c("目标", "设定", "参照", "AIC", "调整 R²", "测试 RMSE", "测试 MAE", "结论")
+tab5$结论[tab5$目标 == "注册用户" & tab5$设定 == "二次项 + 天气×气温"] <- "不采纳"
 knitr::kable(tab5, caption = "表 5　模型选择的逐级对照（测试集，原始计数尺度）", digits = 2)
 ```
 

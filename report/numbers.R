@@ -219,9 +219,11 @@ el <- function(term) {
 }
 
 # 优势比：来自 outputs/coef_classify.csv 的 odds_ratio 列
+# 小于 0.01 的值保留 4 位小数，避免像 0.0044 被两位小数显示成 0.00
 orv <- function(term) {
   v <- co$odds_ratio[co$term == term]
   if (length(v) == 0) return("—")
+  if (v < 0.01) return(formatC(v, format = "f", digits = 4))
   formatC(v, format = "f", digits = 2)
 }
 

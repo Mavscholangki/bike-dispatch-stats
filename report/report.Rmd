@@ -1,7 +1,7 @@
 ---
 title: "共享单车小时级运力配置的统计建模与决策支持系统"
-subtitle: "统计分析与建模 · 期末项目报告"
-author: "郑书宏　温玳宁　熊庭楷　赵恩泽"
+subtitle: "统计分析与建模期末项目报告"
+author: "温玳宁  熊庭楷  赵恩泽  郑书宏"
 date: "2026 年 12 月"
 output:
   word_document:
@@ -26,100 +26,424 @@ source("numbers.R")
 
 # 摘要
 
-（待写）
+共享单车如今在各国都为出行提供了便利，但它的用量面临多种因素的复杂影响。运营方需要能了解用量波动的规律，根据用量决定是否预警、备车数量以及投放区域。本文以华盛顿特区 Capital Bikeshare 2011-2012 年的 17,379 条小时级租借记录为样本，完成统计建模流程。设定关心的变量，用训练集的 75% 分位阈值构造高负荷标签，比较逻辑回归、朴素贝叶斯与贝叶斯网络三种分类模型；再分别对注册用户与临时用户的需求进行对数线性回归拟合，结合点预测值和残差计算需要的备车数量，以及短缺、冗余的期望；最后按两类用户的预测占比推断通勤区与休闲区的投放配比。基于所得模型，整合了一个 R Shiny 系统，共五个页面，展示应用途径。
 
-**关键词**：待写
+**关键词**：共享单车；高负荷预警；对数线性回归；逻辑回归；服务保障率
 
-# 1 项目链接与系统概览
+# 1 系统概览
 
-（待写）
+本项目的全部材料公开在 GitHub 仓库：<https://github.com/Mavscholangki/bike-dispatch-stats>。仓库中，`data/` 存放原始数据，`code/` 存放分析和系统所用的主要代码，`models/` 是训练好的模型，`report/figs/` 是报告用图，`docs/` 是方法文档。特别地，本地的 `outputs/` 用于存放脚本生成的预测、指标与系数，为了便于保持一致性未提交到远程仓库，所有数字都可以用 `Rscript code/scripts/33_run_all.R` 从原始数据重新计算得到。
 
-# 2 问题背景与研究目标
+系统的载体是一个 R Shiny 应用，共五个页面（表 1）。其中，首页决策台直接回答调度员的问题：输入一个未来时段的情景，是否启动高负荷预警、应准备多少辆车、通勤区与休闲区如何分配。这三个问题也是本项目的主要研究问题，具体表述见下文。
 
-（待写）
+其余四页分别展示数据画像、预警分析、运力分析与策略评估，提供这三个答案背后的证据。
 
-# 3 数据收集与处理过程
+```{r tbl-1}
+tab1 <- data.frame(
+  页面 = c("决策台", "数据画像", "预警分析", "运力分析", "策略评估"),
+  主要任务 = c(
+    "给定情境的建议决策", "数据特征", "问题1分析",
+    "问题2分析", "问题3分析"
+  ),
+  主要内容 = c(
+    "输入因素取值，输出预警概率、备车数、区域配比",
+    "缺失分布、清洗前后对比、探索性图表、共线诊断、方差分析、异常值清单",
+    "标签分布、三模型 ROC、贝叶斯网络情景条件概率、逻辑回归系数与优势比",
+    "双响应需求预测、保障率滑块、区域配比、系数与弹性",
+    "三策略对比、配对检验、保障率权衡曲线、残差诊断、优化记录、划分稳健性"
+  ),
+  check.names = FALSE
+)
+knitr::kable(tab1, caption = "表 1　系统的五个页面")
+```
 
-## 3.1 数据来源与变量
+为了便于使用，设置了一定的自动化，在 Windows 上双击仓库根目录的 `start.bat` 即可启动，也可以在命令行执行 `Rscript code/env/launch.R`；各步的命令写在 README 中。
 
-（待写）
+# 2 问题背景
 
-## 3.2 数据质量：缺失与异常值
+日常观察中，共享单车的借出和归还在时间方面是不均匀的，不仅在一日内会有通勤高峰，在工作日、节假日也会有整体差异。此外，天气原因同样可能改变骑行意愿，进而影响用车。对共享单车的运营方而言，为了避免短缺或冗余，对运营方来说，能够相对准确地根据已知因素取值，把握接下来的需求情况，是很有必要的。
 
-（待写）
+考虑到短期预测往往更加精准灵活，本项目中把预测长度定在分析时刻接下来的一小时，结合关心的因素，主要回答三个问题：
+
+1. 这一小时会不会进入高负荷？
+2. 需要提前准备多少辆车？
+3. 这些车应该投到通勤区还是休闲区？
+
+为此，本项目使用来自 UCI Machine Learning Repository 的 Bike Sharing Dataset（Fanaee-T & Gama, 2014）数据集，它记录了美国的华盛顿特区 Capital Bikeshare 系统 2011 年 1 月至 2012 年 12 月的逐小时租借量及同期天气，用课程所学的统计方法为三个主要研究问题建立可解释的模型，并把这些模型做成一个可以操作的原型系统。
+
+上述的研究问题仍然过于宽泛。针对已有数据集，三个问题还可以进一步细化：
+
+1. 分类问题：给定日期类型、时段、天气、气温等条件，判断该小时是否属于高负荷。
+2. 回归问题：在给定服务保障率下，把需求预测换算成备车数，并量化此时可能出现的短缺与冗余。
+3. 分配问题：按两类用户的预测需求占比，把备车数分到通勤区与休闲区。
+
+# 3 数据处理
+
+## 3.1 变量
+
+数据集覆盖 `r num("n_days")` 天、`r num("n_rows")` 条小时记录、17 个字段（表 2）。响应变量是每小时的租借总量 `cnt`，由注册用户（`registered`）与临时用户（`casual`）两部分相加。数据没有字段级的缺失值，但并不是每个小时都有记录：2011-01-01 至 2012-12-31 本应有 `r num("n_expected")` 小时，实际只有 `r num("n_rows")` 行（第 3.2 节）。
+
+```{r tbl-2}
+tab2 <- data.frame(
+  变量 = c("dteday, hr", "season, mnth, yr", "holiday, weekday, workingday",
+         "weathersit", "temp, atemp", "hum", "windspeed", "casual, registered", "cnt"),
+  含义 = c("日期、小时（0–23）", "季节、月份、年份", "节假日、星期、是否工作日",
+         "天气等级 1–4", "归一化气温、体感温度", "归一化湿度", "归一化风速",
+         "临时用户、注册用户的租借量", "总租借量"),
+  处理 = c("保留", "保留；yr 取 0/1", "用于构造 date_type",
+         "4 级并入 3 级", "×47−8、×66−16 → °C", "×100 → %", "×67 → km/h",
+         "两个响应变量", "高负荷标签、策略评估的实际需求"),
+  check.names = FALSE
+)
+knitr::kable(tab2, caption = "表 2　原始数据的主要字段与处理")
+```
+
+2012 年的平均小时租借量为 `r num("mean12")` 辆，比 2011 年的 `r num("mean11")` 辆高 `r num("yoy")`。全部 17,379 小时的平均租借量是 `r num("cnt_mean")` 辆，中位数 `r num("cnt_med")` 辆。可见，均值明显高于中位数，说明分布右偏。
+
+## 3.2 数据质量
+
+数据集本身未明确标出缺失值，但如果每小时数据都齐全，数据集整体应有 `r num("n_expected")` 小时，实际 `r num("n_rows")` 行，这意味着实际上缺 `r num("n_missing")` 小时（`r num("missing_pct")`）。缺失集中在两类时段：一是凌晨，二是三次恶劣天气的停运期间。具体而言，对照当地当时的实际天气可知，2011 年 1 月的暴雪、2011 年 8 月的飓风 Irene、2012 年 10 月的飓风 Sandy 对应了显著缺失的时段。其中 2011 年 1 月缺 56 小时，是全年最多的一个月。
+
+这些缺失来自于停运期间系统没有服务，深夜也没有租借，是对应实际情况的，而不是数据丢失。因此，此处不适合插补，项目选择保留这 165 小时的缺口。
+
+用学生化残差、杠杆值和 Cook 距离寻找极端值，从 17,379 条记录中筛出 `r num("n_outliers")` 条极端观测。经过检查发现，这些极端值都来自节假日或大型活动的高需求或深夜的极低需求，是真实的运营状态，没有证据证明发生了采集或录入环节的错误，因此全部保留。
 
 ## 3.3 预处理
 
-（待写）
+按 UCI 的说明，原始数据的四个气象字段都是归一化数值，不能直接对应日常的量纲，UCI 也给出了还原的方法：`temp_c = temp × 47 − 8`，`atemp_c = atemp × 66 − 16`，`hum_pct = hum × 100`，`windspeed = windspeed × 67`（km/h）。
+
+例如，第一条记录的 `temp = 0.24`，还原为 3.28°C；`hum = 0.81` 还原为 81%。
+
+天气等级 `weathersit` 有 4 级，其中第 4 级（暴雨雪）只有 `r num("weather4")` 条记录，把它并入第 3 级，因此最终共 3 级。
+
+由于当地存在部分放假日和全民节假日的差异，两者的通勤情况不宜混同，因此日期类型没有直接用原始的 `holiday` 与 `workingday` 两个字段，而是分为粒度更细的四类：普通工作日 `r num("d_workday")` 天、部分放假日 `r num("d_partial")` 天、全民节假日 `r num("d_holiday")` 天、周末 `r num("d_weekend")` 天。映射关系直接来自当时的节假日官方规划。
+
+数值变量中，温度与体感温度的相关系数达 0.99，方差膨胀因子（VIF）分别为 `r num("vif_temp")` 与 `r num("vif_atemp")`，远超常用阈值 10，可以认为两者高度共线。为了便于复核，清洗数据保留两列，但特征阶段只使用 `temp_c`。
+
+经过清洗，数据规模为 17,379 行 × 14 列。清洗未删行。
 
 ## 3.4 训练与测试划分
 
-（待写）
+起初尝试一种常见的划分，每月前 24 天训练、其余天测试（记作 dom24）。它的测试集缺失率为 `r num("dom24_test_miss")`，是训练集（`r num("dom24_train_miss")`）的 4.5 倍。经过分析，发现，缺失在月份中的分布并不均匀，这种划分会把缺失机制的差异带进评估。
+
+考虑按天做分层随机划分，每个月随机抽取约 20% 的天作为测试集，随机种子 42。这样得到训练集 `r num("train_days")` 天（`r num("train_hours")` 小时）、测试集 `r num("test_days")` 天（`r num("test_hours")` 小时）。此处以天为单位是为了避免同一时段序列同时出现在训练集与测试集中。
+
+因此最终采用按天随机划分（测试集 `r num("test_hours")` 小时），dom24 只作为对照。
+
+```{r tbl-3}
+tab3 <- data.frame(
+  划分 = c("day_random（种子 42，采用）", "dom24（对照）"),
+  训练天数 = c(sdf("day_random", "train", "days"), sdf("dom24", "train", "days")),
+  测试天数 = c(sdf("day_random", "test", "days"), sdf("dom24", "test", "days")),
+  训练小时 = c(sdf("day_random", "train", "observed_hours"), sdf("dom24", "train", "observed_hours")),
+  测试小时 = c(sdf("day_random", "test", "observed_hours"), sdf("dom24", "test", "observed_hours")),
+  测试缺失率 = c(sprintf("%.2f%%", 100 * sdf("day_random", "test", "missing_rate")),
+              sprintf("%.2f%%", 100 * sdf("dom24", "test", "missing_rate"))),
+  check.names = FALSE
+)
+knitr::kable(tab3, caption = "表 3　两种划分的对照")
+```
+
+按天随机划分对种子是敏感的。因此，实际上换用 20 个种子重复划分，报告的是主指标的区间与中位数，而不是单个数（详见第 4.2 节）。两个响应变量与所有模型使用同一套划分。
 
 ## 3.5 探索性分析
 
-（待写）
+```{r fig-1, fig.cap="图 1　四类日期的小时租借量（颜色为平均租借量，辆/小时）", out.width="92%"}
+knitr::include_graphics(fig("hour-date-type-heatmap.png"))
+```
+
+图 1 把小时（横轴）与四类日期（纵轴）的平均租借量画成热力图。可以看出，普通工作日呈明显的双峰，早 8 时与傍晚 17-18 时峰值接近 500 辆/小时；相对地，周末则是 12-17 时的单峰，峰值约 380 辆/小时。两种节假日中，虽然具体数值不同，但全民节假日的曲线形态与周末相近，部分放假日则与工作日相近。
+
+```{r fig-2, fig.cap="图 2　2011 与 2012 年各月的日均租借量", out.width="92%"}
+knitr::include_graphics(fig("monthly-trend.png"))
+```
+
+图 2 的月度趋势显示，2012 年各月的日均租借量都高于 2011 年（平均高 `r num("yoy")`），并且季节性明显：6 月与 9 月是高点，1 月、12 月是低点。这意味着，在后续分析中，年份与月份都需要进入模型。
+
+```{r fig-3, fig.cap="图 3　三种天气等级下的小时租借量（对数纵轴）", out.width="92%"}
+knitr::include_graphics(fig("weather-boxplot.png"))
+```
+
+图 3 是三种天气等级下小时租借量的箱线图，采取对数纵轴。可以看出，雾阴与晴的分布接近，而小雨或小雪的分布明显更低，租借量的中位数大约只有晴天的一半。
+
+```{r fig-4, fig.cap="图 4　数值变量相关系数矩阵", out.width="92%"}
+knitr::include_graphics(fig("correlation-matrix.png"))
+```
+
+图 4 的相关系数矩阵显示：`temp` 与 `atemp` 的相关系数为 0.99，几乎完全共线，因此不可以同时进入模型，印证了上文 3.3 节中的决策。同时，`cnt` 与 `registered` 的相关系数为 0.97，与 `casual` 则为 0.69，也说明确实有必要对两个人群分开建模。
+
+```{r fig-5, fig.cap="图 5　注册用户与临时用户的平均小时租借曲线", out.width="92%"}
+knitr::include_graphics(fig("user-types.png"))
+```
+
+图 5 对比了两类用户的平均小时曲线，可以发现，注册用户呈双峰，在早 8 时、晚 17-18 时，峰值近 400 辆/小时；临时用户则是午后的单峰，并且最高不到 100 辆/小时。两类用户的节律完全不同，这既支持把它们分开回归，也为按人群占比推断区域配比提供了依据。
+
+```{r fig-6, fig.cap="图 6　四类日期类型的小时租借曲线", out.width="92%"}
+knitr::include_graphics(fig("holiday-effect.png"))
+```
+
+图 6 把四类日期的小时曲线画在同一张图上。普通工作日双峰，部分放假日与工作日接近，全民节假日与周末的曲线形态相近。这验证了 3.3 节把日期分成四类的合理性。
 
 ## 3.6 方差分析
 
-（待写）
+虽然已经进行了直观上的分析，但还需切实检验日期类型与天气的差异是否确实显著。为此，对 `log1p(cnt)` 做双因素方差分析（Type I 平方和，交互项最后进入）。结果显示，`date_type` 的 F = 14.11（p = 3.5×10⁻⁹），`weathersit` 的 F = 157.99（p < 0.001），交互项 F = 5.63（p = 7.6×10⁻⁶），可以认为三者都显著。在原始 `cnt` 尺度上分析，结论和对数尺度一致。
+
+在上述结论外，还发现了几个需要注意的内容：
+
+虽然统计学上是显著的，但是发现偏 η² 很小，最大为 `weathersit` 的 0.018。显著主要来自 17,379 条观测的大样本。
+
+交互项显著，具体而言，天气对租借量的影响不是完全固定的，而是随日期类型而不同。
+
+日期类型的主效应主要由节假日组驱动，工作日与周末的平均租借量差异则很小。虽说如此，但是二者真正的区别在小时曲线的形状（图 1、图 6）。
 
 # 4 建模、优化及性能评估
 
 ## 4.1 高负荷预警：三种分类模型
 
-（待写）
+由于运营上没有现成的高负荷标准，因此需要项目中自行设定。取训练集 `cnt` 的 75% 分位数 `r num("threshold")` 辆/小时为阈值，将大于等于阈值记为正例（`high_load = 1`）。阈值只用训练集计算，避免测试集信息泄漏；正例率为 `r num("pos_rate")`。
+
+项目中的特征维度及其水平设置如下：将时间压缩为 5 个业务时段（早高峰 7-9 时、日间 10-15 时、晚高峰 16-19 时、晚间 20-22 时，其余为深夜），日期类型为 4 类，天气为合并后的 3 级，季节为 4 级，年份为 2011/2012。另有气温、湿度、风速三个数值变量，以及三个交互项（非工作日 × 早高峰 / 日间 / 晚高峰）。
+
+在上述设定的基础上，本项目比较三种分类模型，即逻辑回归（记为 LR）、朴素贝叶斯（记为 NB）与贝叶斯网络（记为 BN）。
+
+LR 与 NB 使用同一套特征，其中，NB 假设特征在类别给定下条件独立。BN 则将变量离散成 5 个节点（季节、日期类型、业务时段、天气、高负荷），用爬山法学习结构，得到 5 条有向边（图 8）。爬山法采用 BIC 评分，加领域因果约束，Bayes 平滑 iss = 10。
+
+```{r tbl-4}
+tab4 <- data.frame(
+  模型 = c("逻辑回归", "贝叶斯网络", "朴素贝叶斯"),
+  AUC = c(num("auc_lr"), num("auc_bn"), num("auc_nb")),
+  准确率 = c(num("acc_lr"), num("acc_bn"), num("acc_nb")),
+  精确率 = c(f4(cval("classify_lr", "precision")), f4(cval("classify_bn", "precision")), f4(cval("classify_nb", "precision"))),
+  召回率 = c(f4(cval("classify_lr", "recall")), f4(cval("classify_bn", "recall")), f4(cval("classify_nb", "recall"))),
+  F1 = c(f4(cval("classify_lr", "f1")), f4(cval("classify_bn", "f1")), f4(cval("classify_nb", "f1"))),
+  Brier = c(num("brier_lr"), num("brier_bn"), num("brier_nb")),
+  check.names = FALSE
+)
+knitr::kable(tab4, caption = "表 4　三种分类模型在测试集上的指标（阈值 0.5）")
+```
+
+```{r fig-7, fig.cap="图 7　三种高负荷预警模型的测试集 ROC 曲线", out.width="80%"}
+knitr::include_graphics(fig("roc.png"))
+```
+
+表 4 与图 7 是三个模型在同一测试集上的表现。LR 的 AUC 最高（`r num("auc_lr")`），BN 次之（`r num("auc_bn")`），NB 最低（`r num("auc_nb")`）。Brier 分数同样是 LR 最好（`r num("brier_lr")`）、BN `r num("brier_bn")`、NB `r num("brier_nb")`。在准确率、精确率、召回率与 F1 上，三个模型的排序也相同。换言之，几种评判指标都给出了相近的结论。
+
+可以发现，BN 与 NB 使用同一套信息，但 BN 的 AUC 高出约 0.014。结合课程所学，分析认为，这主要是因为 BN 允许变量之间的依赖，而 NB 假定特征条件独立，在本项目的情况下，条件独立假设明显不成立，时段与日期类型高度相关，所以 NB 的概率偏极端，判别力也较差。
+
+在阈值 0.5 下，LR 的精确率 `r f4(cval("classify_lr", "precision"))`，召回率 `r f4(cval("classify_lr", "recall"))`。以此作为预警，命中率约八成。若把阈值调低可以换取更高的召回率，但会产生更多误报。
+
+```{r fig-8, fig.cap="图 8　高负荷预警贝叶斯网络的有向无环图（5 个节点、5 条有向边）", out.width="85%"}
+knitr::include_graphics(fig("bn_structure.png"))
+```
 
 ## 4.2 需求回归：双响应对数线性模型
 
-（待写）
+根据 3.5 节的判断，将注册用户与临时用户分开，各自拟合一个对数线性模型：
+
+```text
+log1p(target) ~ yr + mnth + temp_c + temp_c_sq + hum_pct + windspeed +
+                hr + date_type + weathersit + date_type:hr
+```
+
+其中 `mnth`、`hr`、`date_type`、`weathersit` 都是因子，保留完整水平；`yr` 是年份指示，取 0/1；`temp_c` 与 `temp_c_sq` 同时进入，表达需求对气温的非线性关系。
+
+特别地，响应取 `log1p`，因为租借量是非负右偏计数，取对数后残差更接近同方差正态。并且，`casual` 中存在大量为 0 的小时，因此需要使用 `log1p` 而非 `log`。
+
+如第 3.5 节的图 1 显示，工作日与周末的小时曲线形状不同，因此需要引入交互项。
+
+为了决定模型设定，在同一训练/测试划分上做了逐级对照（表 5）。以注册用户为例，无气温二次项基线得到的 RMSE 为`r num("ms_base_reg")`，加气温二次项后降到 `r num("ms_sq_reg")`，再加日期类型 × 时段交互项后为 `r num("ms_int_reg")`，误差下降了 `r num("ms_drop_reg")`。对应地，临时用户则从 `r num("ms_base_cas")` 降到 `r num("ms_int_cas")`（−`r num("ms_drop_cas")`）。相比之下，天气 × 气温的交互只让注册用户从 75.40 降到 75.22（−0.24%），对临时用户反而略升，最终没有纳入模型。模型选择记录同时表明，AIC 与调整 R² 与测试 RMSE 的方向一致（注册用户的调整 R² 从 0.81 升到 0.93）。
+
+```{r tbl-5}
+tab5 <- ms[, c("target", "label", "reference", "aic", "adj_r2", "test_rmse", "test_mae", "decision")]
+tab5$target <- ifelse(tab5$target == "registered", "注册用户", "临时用户")
+tab5$reference[is.na(tab5$reference)] <- "—"
+names(tab5) <- c("目标", "设定", "参照", "AIC", "调整 R²", "测试 RMSE", "测试 MAE", "结论")
+knitr::kable(tab5, caption = "表 5　模型选择的逐级对照（测试集，原始计数尺度）", digits = 2)
+```
+
+因此最终的生产模型采用二次项 + 日期类型 × 时段交互的设定。
+
+与此同时，项目的探索过程中还拟合了同一组解释变量的泊松回归，响应为原始计数。测试发现泊松回归 RMSE 更低（注册 `r num("pois_rmse_reg")`、临时 `r num("pois_rmse_cas")`），但残差偏差与自由度之比分别为 `r num("disp_reg")` 和 `r num("disp_cas")`，存在明显的过度离散，泊松的方差假设（方差等于均值）不成立，其标准误会低估。而且两个模型的响应尺度不同，AIC 与偏差不可直接比较。因此泊松模型只作对照，不替代对数线性模型。
+
+```{r fig-9, fig.cap="图 9　注册用户需求回归的残差诊断（左上：残差–拟合值；右上：学生化残差 QQ 图；左下：尺度–位置图；右下：学生化残差–杠杆值）", out.width="92%"}
+knitr::include_graphics(fig("residual_registered.png"))
+```
+
+```{r fig-10, fig.cap="图 10　临时用户需求回归的残差诊断（四联图，内容同图 9）", out.width="92%"}
+knitr::include_graphics(fig("residual_casual.png"))
+```
+
+图 9、图 10 给出两个模型的残差诊断。两个模型的残差都随拟合值增大而变窄，Spearman ρ 分别为 `r num("rho_reg")` 与 `r num("rho_cas")`，说明同方差假设不严格成立。低需求时段的相对误差更大。标记了约 `r num("flag_reg")` 行（注册）和 `r num("flag_cas")` 行（临时）影响点，但没有删除，这是因为它们多为真实的需求波动。这一异方差迹象提示，后续基于对数线性回归的预测区间在低需求时段可能偏窄。
+
+训练集和测试集的划分依赖于随机数种子，为检验稳定性，取 20 个划分种子进行测试。注册用户的测试 RMSE 介于 `r num("seed_reg_lo")`-`r num("seed_reg_hi")`（中位数 `r num("seed_reg_med")`），临时用户介于 `r num("seed_cas_lo")`-`r num("seed_cas_hi")`（中位数 `r num("seed_cas_med")`）。主划分（种子 42）的 RMSE `r num("rmse_reg")` 与 `r num("rmse_cas")` 处于 20 个种子的中游。
+
+```{r tbl-6}
+seed_tab <- data.frame(
+  模型 = c("注册用户", "临时用户"),
+  `RMSE 最小` = c(num("seed_reg_lo"), num("seed_cas_lo")),
+  `RMSE 中位数` = c(num("seed_reg_med"), num("seed_cas_med")),
+  `RMSE 最大` = c(num("seed_reg_hi"), num("seed_cas_hi")),
+  `MAE 中位数` = c(f2(median(seed$mae[seed$model == "registered"])), f2(median(seed$mae[seed$model == "casual"]))),
+  check.names = FALSE
+)
+knitr::kable(seed_tab, caption = "表 6　20 个划分种子下两个回归模型的测试集误差")
+```
 
 ## 4.3 投放策略评估
 
-（待写）
+在测试集上比较三种策略，保障率统一取 90%：
 
-# 5 模型的解读与实际应用
+- **全年固定分位**（fixed）：训练集全部小时总需求的 90% 分位数，每个小时投放同一个量；
+- **分小时历史分位**（hourly）：训练集同一小时的 90% 分位数，随小时变化；
+- **回归动态上界**（dynamic）：测试集总需求点预测 + 训练集总需求残差的 90% 分位。
 
-## 5.1 预警模型：哪些因素推动高负荷
+```{r tbl-7}
+tab7 <- data.frame(
+  策略 = c("全年固定分位", "分小时历史分位", "回归动态上界"),
+  平均投放量 = c(num("st_fixed_alloc"), num("st_hourly_alloc"), num("st_dyn_alloc")),
+  达标率 = c(num("st_fixed_ful"), num("st_hourly_ful"), num("st_dyn_ful")),
+  平均短缺 = c(num("st_fixed_short"), num("st_hourly_short"), num("st_dyn_short")),
+  平均冗余 = c(num("st_fixed_surp"), num("st_hourly_surp"), num("st_dyn_surp")),
+  check.names = FALSE
+)
+knitr::kable(tab7, caption = "表 7　保障率 90% 下三种投放策略的对比（测试集 3,412 小时，单位：辆/小时）")
+```
 
-（待写）
+全年固定分位平均投放 `r num("st_fixed_alloc")` 辆/小时，达标率 `r num("st_fixed_ful")`，但平均冗余高达 `r num("st_fixed_surp")` 辆。
 
-## 5.2 需求回归：系数与弹性
+分小时历史分位把冗余降到 `r num("st_hourly_surp")`，平均短缺也从 `r num("st_fixed_short")` 降到 `r num("st_hourly_short")`。
 
-（待写）
+回归动态上界投放最少（`r num("st_dyn_alloc")` 辆），平均短缺最低（`r num("st_dyn_short")`），平均冗余也最低（`r num("st_dyn_surp")`），达标率 `r num("st_dyn_ful")`，比前两者低约 0.5 个百分点。
 
-## 5.3 保障率 → 备车数
+配对检验显示，分小时历史分位的短缺与冗余显著低于全年固定分位（p < 0.001）；动态上界相对分小时历史分位的短缺差为 1.10（配对 t 检验 p = 0.022，Wilcoxon p = 0.083）。但是，同时也注意到，相邻小时的租借量高度相关、序列内观测不独立，因此配对检验的 p 值偏乐观，显著性只作方向判断的辅助。
 
-（待写）
+```{r fig-11, fig.cap="图 11　保障率–期望短缺 / 期望冗余权衡曲线（虚线为推荐保障率 92%）", out.width="92%"}
+knitr::include_graphics(fig("tradeoff.png"))
+```
+
+图 11 是保障率从 80% 到 98% 的权衡曲线。整体趋势上而言，可以发现，保障率越高，期望短缺就越小，同时期望冗余越大。取边际收益首次低于全区间平均，推荐工作点为 `r num("rec_level")`，对应给出的推荐为平均备车 `r num("rec_bikes")` 辆/小时，期望短缺 `r num("rec_short")`，期望冗余 `r num("rec_surp")`。
+
+但是，在决策上显然需要考虑到具体的业务需求，本项目无法代替作出决定。因此，系统虽然默认展示推荐点，但决策台允许用户自己输入保障率，系统做实时换算。
+
+# 5 模型解读
+
+## 5.1 预警模型
+
+逻辑回归的系数取指数，得到优势比 OR。以日间、普通工作日、晴、冬、2011 年为基准，对比各因素的 OR 如下：
+
+晚高峰的 OR 为 `r orv("time_slot晚高峰")`，早高峰 `r orv("time_slot早高峰")`，晚间 `r orv("time_slot晚间")`，深夜 `r orv("time_slot深夜")`。时段是最强的判别因素。
+
+周末的 OR 为 `r orv("date_type周末")`，全民节假日 `r orv("date_type全民节假日")`，说明高负荷主要发生在工作日；部分放假日 `r orv("date_type部分放假日")` 且不显著（p = 0.71），与工作日的模式接近。
+
+天气方面，雨雪 OR `r orv("weather_f雨雪")`、雾阴 `r orv("weather_f雾阴")`。
+
+季节方面，春 `r orv("season_f春")`、夏 `r orv("season_f夏")`、秋 `r orv("season_f秋")`；2012 年相对 2011 年 OR `r orv("yr_f2012")`。
+
+连续变量中，气温每升 1°C 的 OR 为 `r orv("temp_c")`，湿度每升 1 个百分点 `r orv("hum_pct")`，风速每升 1 km/h `r orv("windspeed")`。非工作日 × 日间的交互 OR 达 `r orv("nonwork_daytime")`，说明周末的日间是另一种高负荷来源，与工作日的早高峰不同。
+
+## 5.2 需求回归
+
+表 8 是主要变量的弹性、半弹性。
+
+以注册用户为例，`yr` 的弹性为 `r el("registered:yr")`（2012 年相对 2011 年），气温在典型温度 15.44°C 处每升 1°C 的弹性为 `r el("registered:temp_c")`，湿度每升 1 个百分点的弹性为 `r el("registered:hum_pct")`，风速每升 1 km/h 的弹性为 `r el("registered:windspeed")`。天气等级 2、3 相对晴分别低 6.0% 和 42.8%。周末相对普通工作日的弹性为 `r el("registered:date_type周末")`，全民节假日为 `r el("registered:date_type全民节假日")`。临时用户的模式相似，但幅度更大，气温弹性 `r el("casual:temp_c")`、周末 `r el("casual:date_type周末")`、全民节假日 `r el("casual:date_type全民节假日")`。
+
+```{r tbl-8}
+el_terms <- c("yr", "temp_c", "hum_pct", "windspeed", "weathersit2", "weathersit3",
+              "date_type周末", "date_type全民节假日")
+el_tab <- data.frame(
+  变量 = c("年份（2012 相对 2011）", "气温（15.44°C 处，每 +1°C）", "湿度（每 +1 个百分点）",
+         "风速（每 +1 km/h）", "天气等级 2（相对晴）", "天气等级 3（相对晴）",
+         "周末（相对普通工作日）", "全民节假日（相对普通工作日）"),
+  注册用户 = vapply(el_terms, function(t) el(paste0("registered:", t)), ""),
+  临时用户 = vapply(el_terms, function(t) el(paste0("casual:", t)), ""),
+  check.names = FALSE
+)
+knitr::kable(el_tab, caption = "表 8　两个需求回归模型的主要弹性（半弹性，%）")
+```
+
+因为模型含日期类型 × 时段交互项，日期类型与时段的主效应系数应理解为另一因子取基准水平时的相对变化，其中，`date_type` 的基准是普通工作日，`hr` 的基准是 0 时。交互项本身不换算成单变量弹性，其含义是该日期类型在该时段相对基准组合的额外对数变化。
+
+## 5.3 保障率到备车数的转换
+
+本项目中，保障率定义为需求不超过备车数的目标概率，用训练集总需求残差的经验分布，即，备车数 = max(0, 总需求点预测 + 残差的 p 分位数)。相对应地，逐小时 × 残差场景算出期望短缺与期望冗余。表 9 给出几个保障率下的结果。
+
+```{r tbl-9}
+sl_show <- sl[sl$service_level %in% c(0.5, 0.75, 0.9, 0.95, 0.99), ]
+knitr::kable(
+  data.frame(
+    保障率 = sprintf("%.0f%%", 100 * sl_show$service_level),
+    平均备车数 = f2(sl_show$bikes),
+    期望短缺 = f2(sl_show$mean_shortage),
+    期望冗余 = f2(sl_show$mean_surplus),
+    check.names = FALSE
+  ),
+  caption = "表 9　不同服务保障率下的备车数、期望短缺与期望冗余（辆/小时）"
+)
+```
+
+如果设定 90% 保障率，则有平均备车 `r num("sl90_bikes")` 辆/小时，期望短缺 `r num("sl90_short")`，期望冗余 `r num("sl90_surp")`。保障率从 90% 提到 99%，备车从 `r num("sl90_bikes")` 增到 `r num("sl99_bikes")`，但期望冗余从 `r num("sl90_surp")` 涨到 `r num("sl99_surp")`，短缺只从 `r num("sl90_short")` 降到 `r num("sl99_short")`，对比两者，可以认为收益是递减的。考虑到备车在实际业务中是有成本的，不能一味抬高，推荐工作点选在 92%。
 
 ## 5.4 区域配比
 
-（待写）
+本项目选用的数据中，没有站点和地理信息，所以，区域配比只是人群占比的推断。具体而言，按注册用户与临时用户的预测需求占比，把备车数分到通勤区与休闲区。测试集 3,412 小时里注册用户平均占 `r num("alloc_reg")`（小时最低 `r num("alloc_reg_min")`），对应通勤区 `r num("alloc_reg")`、休闲区约 `r sprintf("%.1f%%", 100 - 100 * mean(al$registered_share))`。
 
-## 5.5 决策台：三个答案的联动
+## 5.5 决策台设计
 
-（待写）
+决策台把三个模型串成一个入口。用户输入五个主参数（日期类型、小时、天气等级、温度、服务保障率），调整高级设定（月份、季节、湿度、风速、年份）。高级设定仅为页面整洁考虑，是软件方面的考量，参数默认取训练集的典型值（6 月、夏季、2012 年、湿度 63%、风速 13 km/h）。
+
+以默认情景（普通工作日 08:00、晴、15.5°C、90% 保障率）为例，系统给出：高负荷概率 `r num("dec_alert")`（超过 50% 判为启动预警）、备车 `r num("dec_bikes")` 辆/小时、通勤区 `r num("dec_commute")`、休闲区约 `r sprintf("%.1f%%", 100 - as.numeric(sub("%", "", num("dec_commute"))))`。注意这个数比测试集平均的 `r num("sl90_bikes")` 辆高得多，因为它是工作日早高峰的一个具体情景，而不是全天平均。页面同时显示当前设定。
+
+```{r fig-12, eval=file.exists(shot("decision.png")), fig.cap="图 12　决策台页面：输入情景后给出三个答案", out.width="100%"}
+knitr::include_graphics(shot("decision.png"))
+```
 
 # 6 团队合作及过程管理
 
-（待写）
+项目的选题、规划由全组人员人工讨论完成，并设定计划，按数据预处理（A，郑书宏）、预警分类（B，熊庭楷）、运力回归与分配（C，温玳宁）、评估与系统集成（D，赵恩泽）四条线并行推进。任务通过 GitHub issue 拆解，每个 issue 写明目标、产出、验收、不触碰的范围、依赖，改动经 Pull Request 提交、CI 检查后合并。因此，项目的合作情况可以提供历史证明，并且有作为参考的过程数据。项目仓库整体由组长郑书宏负责维护，但各成员在设计、改进和修复漏洞等方面都有深度参与。
 
-# 7 项目总结与反思
+过程数据来自仓库的 GitHub 记录，截至 2026-12-17，共 64 个 issue、55 个 PR、73 次 commit。此处需要说明，各组员的 commit 次数仅作参考，由于每个任务的难度和工作量不同，过程数据不能说明实际投入，小组成员以接近相同的投入参与了该项目，仓库文档和本报告中的人名排序均不分先后。
 
-（待写）
+质量保障方面，仓库有 `r num("n_tests")` 条单元测试、数据契约断言与 20 个种子的稳健性分析；所有图表与数字都由脚本从原始数据重新生成，报告通过嵌入代码引用。
+
+# 7 项目总结
+
+本项目围绕共享单车的运力配置，建立了从数据清洗、探索、分类、回归到策略评估的完整统计模型，并把它做成五页的决策支持系统。主要结论如下：
+
+1. 在本项目场景下，关于运力负荷，时段、日期类型、天气、季节与年份都是显著因素，且周末的日间与工作日的早晚高峰是两种不同的高负荷来源。
+2. 不同日期运力负荷的时段分布有明显的差别，日期类型 × 时段的交互项作用很大。
+3. 服务保障率可以用训练残差的经验分布换算成备车数，90% 保障率下平均备车 `r num("sl90_bikes")` 辆/小时，推荐工作点 92%（`r num("rec_bikes")` 辆/小时）。
+4. 三种投放策略中，回归动态上界的平均投放量、平均短缺与平均冗余都是三者中最低（`r num("st_dyn_alloc")`、`r num("st_dyn_short")`、`r num("st_dyn_surp")`），达标率 `r num("st_dyn_ful")` 略低于 90.7%，是综合最优的默认选择。
+
+但是，该系统和背后的模型的局限也是明显的：
+
+1. 由于数据是 2011–2012 年的历史快照，系统只能做到情景模拟，不能达到实时系统的水平。
+2. 数据没有地理信息，不能对应真实的站点级分配。事实上，在早期计划过程中，组员有发现对应的站点信息数据，但其加入后总的数据规模过大，超出题目限制，因此舍弃。
 
 # 8 项目中 AI 工具使用情况
 
-（待写）
+生成式 AI 在项目前期负责将人工指定的项目目标分解为 issue 并发布，项目实现过程中参与了部分 R 函数与脚本的实现。AI 还和组员一同参与了项目后期的仓库审阅，帮助发现了实现缺失、漏洞等问题。项目的初步计划过程，以及项目报告（即本文档），则均由人工完成，AI 仅指导了编写者如何进行数字内嵌、如何导出文档，未直接参与最终正文的书写工作。
 
-# 参考文献
+AI 的产出均经过人工审阅与验收，小组成员通过 CI 等方式测试了结果，并人工复核。对于 AI 生成内容的不合理之处，人工进行了修正。小组成员对于 AI 生成内容负最终责任。
 
-（待写）
+# 附录 A  复现
 
-# 附录 A　复现
+```text
+Rscript code/env/check.R            # 检查 R 版本与依赖
+Rscript code/env/setup.R            # 安装缺失依赖
+Rscript code/scripts/33_run_all.R   # 按依赖顺序生成全部派生数据与产物
+Rscript -e 'testthat::test_dir("code/tests", stop_on_failure = TRUE)'
+Rscript -e 'shiny::runApp("code/app")'
+```
 
-（待写）
+Windows 下双击 `start.bat` 即可完成上述步骤并打开系统。
 
-# 附录 B　关键数字的来源
+# 附录 B  关键数字速查
 
-（待写）
+| 数字 | 来源 |
+| --- | --- |
+| 数据规模、缺失、年份均值 | `data/raw/hour.csv`、`docs/missing-hours.md` |
+| 划分、阈值、分类与回归指标 | `outputs/split_diagnostic.csv`、`label_threshold.csv`、`classify_metrics.csv`、`metrics.csv` |
+| 模型选择、泊松对照 | `outputs/model_selection.csv`、`outputs/poisson.csv` |
+| 保障率、权衡、策略 | `outputs/service_level.csv`、`tradeoff_recommended.csv`、`strategy.csv` |
+| 残差、种子稳健性 | `outputs/residual_summary.csv`、`seed_robustness.csv` |
+| 系数、弹性、优势比 | `outputs/coef_regress.csv`、`coef_classify.csv` |

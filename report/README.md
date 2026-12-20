@@ -1,9 +1,9 @@
 # 报告（E-1 / #49）
 
-- `report.Rmd`：正文源文件（骨架，待写）
+- `report.Rmd`：正文源文件
 - `numbers.R`：数字助手，读 `../outputs/` 与 `../data/`
 - `report.docx` / `report.pdf`：渲染结果
-- `figs/`：报告用图（脚本生成，`33_run_all.R` 会重写，不要手工覆盖）
+- `figs/`：报告用图（已裁掉顶部标题，覆盖了脚本生成的版本；重跑 `33_run_all.R` 会还原成带标题的图）
 - `figs/screenshots/`：手工截图（放 `decision.png` 即自动引用）
 
 ## 渲染
@@ -26,10 +26,10 @@ Word 打开后右键目录 → 更新域，目录才会有条目（LibreOffice �
 | 节 | 主要数据来源 |
 | --- | --- |
 | 摘要 | 全篇 |
-| 1 项目链接与系统概览 | `README.md`；系统截图（`figs/screenshots/`） |
-| 2 问题背景与研究目标 | `data/raw/hour.csv`；Fanaee-T & Gama (2014) |
-| 3.1 数据来源与变量 | `data/raw/hour.csv` |
-| 3.2 数据质量：缺失与异常值 | `docs/missing-hours.md`、`outputs/outliers.csv` |
+| 1 系统概览 | `README.md`；系统截图（`figs/screenshots/`） |
+| 2 问题背景 | `data/raw/hour.csv`；Fanaee-T & Gama (2014) |
+| 3.1 变量 | `data/raw/hour.csv` |
+| 3.2 数据质量 | `docs/missing-hours.md`、`outputs/outliers.csv` |
 | 3.3 预处理 | `docs/date-types.md`、`docs/collinearity.md` |
 | 3.4 训练与测试划分 | `outputs/split_diagnostic.csv` |
 | 3.5 探索性分析 | `figs/hour-date-type-heatmap.png`、`monthly-trend.png`、`weather-boxplot.png`、`correlation-matrix.png`、`user-types.png`、`holiday-effect.png` |
@@ -37,14 +37,16 @@ Word 打开后右键目录 → 更新域，目录才会有条目（LibreOffice �
 | 4.1 高负荷预警：三种分类模型 | `outputs/classify_metrics.csv`、`figs/roc.png`、`figs/bn_structure.png` |
 | 4.2 需求回归：双响应对数线性模型 | `outputs/model_selection.csv`、`metrics.csv`、`poisson.csv`、`seed_robustness.csv`、`residual_summary.csv`、`figs/residual_registered.png`、`figs/residual_casual.png` |
 | 4.3 投放策略评估 | `outputs/strategy.csv`、`strategy_test.csv`、`tradeoff_recommended.csv`、`figs/tradeoff.png` |
-| 5.1 预警模型：哪些因素推动高负荷 | `outputs/coef_classify.csv` |
-| 5.2 需求回归：系数与弹性 | `outputs/coef_regress.csv`、`docs/elasticity.md` |
-| 5.3 保障率 → 备车数 | `outputs/service_level.csv` |
+| 5.1 预警模型 | `outputs/coef_classify.csv` |
+| 5.2 需求回归 | `outputs/coef_regress.csv`、`docs/elasticity.md` |
+| 5.3 保障率到备车数的转换 | `outputs/service_level.csv` |
 | 5.4 区域配比 | `outputs/allocation.csv` |
-| 5.5 决策台：三个答案的联动 | `code/R/scenario.R`；系统截图 |
+| 5.5 决策台设计 | `code/R/scenario.R`；系统截图 |
 | 6 团队合作及过程管理 | `docs/process/contributions.md`（截至 2026-12-12，定稿前需重跑 `09_process_stats.R`） |
-| 7 项目总结与反思 | 全篇 |
+| 7 项目总结 | 全篇 |
 | 8 项目中 AI 工具使用情况 | PR 的「AI 参与情况」栏 |
+| 附录 A 复现 | `README.md` |
+| 附录 B 关键数字速查 | `outputs/` 各文件 |
 
 ## 数字怎么用（inline R）
 

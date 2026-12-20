@@ -31,9 +31,9 @@ decision_need_file <- function(path, hint) {
 
 mod_decision_ui <- function(id) {
   ns <- NS(id)
-  tagList(
+  div(
+    class = "page-card",
     h3("决策台"),
-    p("输入一个未来时段的情景，得到三个答案：是否启动高峰调度预警、应准备多少辆车、通勤区与休闲区如何分配。"),
     fluidRow(
       column(3, selectInput(
         ns("date_type"), "日期类型",
@@ -53,44 +53,66 @@ mod_decision_ui <- function(id) {
         value = SCENARIO_DEFAULTS$temp_c, min = -8, max = 39, step = 0.5
       ))
     ),
-    sliderInput(
-      ns("service_level"), "服务保障率",
-      min = 0.8, max = 0.98, value = SCENARIO_DEFAULTS$service_level, step = 0.01
-    ),
-    h5("高级设定"),
-    p("模型还需要月份、季节、湿度、风速与年份；默认取训练集典型值，可按需调整。"),
-    fluidRow(
-      column(4, selectInput(
-        ns("mnth"), "月份",
-        choices = setNames(1:12, paste0(1:12, " 月")),
-        selected = SCENARIO_DEFAULTS$mnth
-      )),
-      column(4, selectInput(
-        ns("season"), "季节",
-        choices = setNames(1:4, CLASSIFY_SEASON_LABELS),
-        selected = SCENARIO_DEFAULTS$season
-      )),
-      column(4, selectInput(
-        ns("yr"), "年份",
-        choices = setNames(c(0L, 1L), CLASSIFY_YR_LABELS),
-        selected = SCENARIO_DEFAULTS$yr
-      ))
-    ),
     fluidRow(
       column(6, sliderInput(
-        ns("hum_pct"), "湿度（%）",
-        min = 0, max = 100, value = SCENARIO_DEFAULTS$hum_pct, step = 1
-      )),
-      column(6, sliderInput(
-        ns("windspeed"), "风速（km/h）",
-        min = 0, max = 67, value = SCENARIO_DEFAULTS$windspeed, step = 1
+        ns("service_level"), "服务保障率",
+        min = 0.8, max = 0.98, value = SCENARIO_DEFAULTS$service_level, step = 0.01
       ))
+    ),
+    tags$details(
+      class = "adv",
+      tags$summary("高级设定"),
+      fluidRow(
+        column(4, selectInput(
+          ns("mnth"), "月份",
+          choices = setNames(1:12, paste0(1:12, " 月")),
+          selected = SCENARIO_DEFAULTS$mnth
+        )),
+        column(4, selectInput(
+          ns("season"), "季节",
+          choices = setNames(1:4, CLASSIFY_SEASON_LABELS),
+          selected = SCENARIO_DEFAULTS$season
+        )),
+        column(4, selectInput(
+          ns("yr"), "年份",
+          choices = setNames(c(0L, 1L), CLASSIFY_YR_LABELS),
+          selected = SCENARIO_DEFAULTS$yr
+        ))
+      ),
+      fluidRow(
+        column(6, sliderInput(
+          ns("hum_pct"), "湿度（%）",
+          min = 0, max = 100, value = SCENARIO_DEFAULTS$hum_pct, step = 1
+        )),
+        column(6, sliderInput(
+          ns("windspeed"), "风速（km/h）",
+          min = 0, max = 67, value = SCENARIO_DEFAULTS$windspeed, step = 1
+        ))
+      )
     ),
     hr(),
-    h4("三个答案"),
-    tableOutput(ns("answers")),
-    textOutput(ns("explanation")),
-    textOutput(ns("assumptions"))
+    div(
+      class = "kpi-row",
+      div(
+        class = "kpi-card",
+        div(class = "kpi-label", "高负荷预警"),
+        div(class = "kpi-value", textOutput(ns("kpi_alert"), inline = TRUE)),
+        div(class = "kpi-sub", textOutput(ns("kpi_alert_sub"), inline = TRUE))
+      ),
+      div(
+        class = "kpi-card",
+        div(class = "kpi-label", "备车数（辆/小时）"),
+        div(class = "kpi-value", textOutput(ns("kpi_bikes"), inline = TRUE)),
+        div(class = "kpi-sub", textOutput(ns("kpi_bikes_sub"), inline = TRUE))
+      ),
+      div(
+        class = "kpi-card",
+        div(class = "kpi-label", "区域配比"),
+        div(class = "kpi-value", textOutput(ns("kpi_ratio"), inline = TRUE)),
+        div(class = "kpi-sub", "通勤区 / 休闲区 · 按人群占比推断")
+      )
+    ),
+    div(class = "kpi-sub", textOutput(ns("assumptions")))
   )
 }
 
@@ -159,39 +181,33 @@ mod_decision_server <- function(id, ctx) {
       )
     })
 
-    output$answers <- renderTable({
+    output$kpi_alert <- renderText({
       out <- scenario_result()
-      data.frame(
-        答案 = c("是否启动预警", "备车数", "区域配比"),
-        结果 = c(
-          sprintf(
-            "%s（高负荷概率 %.1f%%）",
-            if (out$alert_prob >= 0.5) "启动" else "不启动",
-            100 * out$alert_prob
-          ),
-          sprintf("%.1f 辆/小时", out$bikes),
-          sprintf(
-            "通勤区 %.1f%% / 休闲区 %.1f%%",
-            100 * out$registered_share, 100 * out$casual_share
-          )
-        ),
-        check.names = FALSE
-      )
-    }, striped = TRUE, hover = TRUE, spacing = "s")
+      if (out$alert_prob >= 0.5) "启动" else "不启动"
+    })
 
-    output$explanation <- renderText({
+    output$kpi_alert_sub <- renderText({
+      sprintf("高负荷概率 %.1f%%", 100 * scenario_result()$alert_prob)
+    })
+
+    output$kpi_bikes <- renderText({
+      sprintf("%.1f", scenario_result()$bikes)
+    })
+
+    output$kpi_bikes_sub <- renderText({
       out <- scenario_result()
-      sprintf(
-        "高负荷概率 %.1f%%（以 50%% 为判定阈值）；保障率 %.0f%% 下备车 %.1f 辆/小时，期望短缺 %.2f 辆、期望冗余 %.2f 辆；区域配比按注册与临时用户的预测占比推断，不是地理数据。",
-        100 * out$alert_prob, 100 * out$scenario$service_level,
-        out$bikes, out$mean_shortage, out$mean_surplus
-      )
+      sprintf("期望短缺 %.2f · 期望冗余 %.2f", out$mean_shortage, out$mean_surplus)
+    })
+
+    output$kpi_ratio <- renderText({
+      out <- scenario_result()
+      sprintf("%.1f%% / %.1f%%", 100 * out$registered_share, 100 * out$casual_share)
     })
 
     output$assumptions <- renderText({
       s <- scenario_result()$scenario
       sprintf(
-        "当前设定：%s %02d:00，%s，气温 %.1f°C，保障率 %.0f%%；高级设定：%d 月、%s、%d 年、湿度 %.0f%%、风速 %.0f km/h。",
+        "当前设定：%s %02d:00 · %s · %.1f°C · 保障率 %.0f%% · %d 月 · %s · %d 年 · 湿度 %.0f%% · 风速 %.0f km/h",
         s$date_type, s$hr, CLASSIFY_WEATHER_LABELS[s$weathersit], s$temp_c,
         100 * s$service_level, s$mnth, CLASSIFY_SEASON_LABELS[s$season],
         2011 + s$yr, s$hum_pct, s$windspeed

@@ -47,14 +47,18 @@ mod_alert_ui <- function(id) {
       .alert-figure img {
         display: block;
         max-width: 100%;
+        max-height: 420px;
+        width: auto;
         height: auto !important;
       }
       .alert-figure {
         margin-bottom: 20px;
       }
+      .dag-figure img { max-height: 280px; }
     ")),
-    h3("预警分析"),
-    p("口径：基于 day_random 划分训练集 75% 分位定义高负荷，对比逻辑回归、朴素贝叶斯与贝叶斯网络；特征与系数口径见 docs/classify-features.md 与 docs/classify-coef.md。"),
+    div(
+      class = "page-card",
+      h3("预警分析"),
     tabsetPanel(
       id = ns("tabs"),
       tabPanel(
@@ -62,23 +66,19 @@ mod_alert_ui <- function(id) {
         h4("高负荷阈值与总体正例占比"),
         textOutput(ns("label_summary")),
         tableOutput(ns("label_summary_table")),
-        hr(),
-        h4("分时段 × 日期类型高负荷占比（全量清洗数据）"),
+        h4("分时段 × 日期类型高负荷占比"),
         tableOutput(ns("label_slot_table")),
-        plotOutput(ns("label_slot_plot"), height = "340px")
+        plotOutput(ns("label_slot_plot"), height = "280px")
       ),
       tabPanel(
         "三模型 ROC",
         h4("测试集 ROC 曲线与 AUC 对照"),
-        p("三种模型使用同一套 day_random 划分与 75% 分位高负荷标签；详细分析见 docs/classify-roc.md。"),
         div(class = "alert-figure", imageOutput(ns("roc_plot"))),
-        tableOutput(ns("roc_metrics_table")),
-        textOutput(ns("roc_note"))
+        tableOutput(ns("roc_metrics_table"))
       ),
       tabPanel(
         "情景条件概率查询",
         h4("贝叶斯网络情景条件概率推理"),
-        p("选择日期类型、业务时段、天气与季节（可选），由已保存的 5 节点离散贝叶斯网络计算精确后验高负荷概率。"),
         fluidRow(
           column(3, selectInput(ns("sc_date_type"), "日期类型", choices = DATE_TYPES, selected = "普通工作日")),
           column(3, selectInput(ns("sc_time_slot"), "业务时段", choices = TIME_SLOTS, selected = "早高峰")),
@@ -95,17 +95,18 @@ mod_alert_ui <- function(id) {
         textOutput(ns("scenario_compare_text")),
         hr(),
         h4("贝叶斯网络有向无环图（DAG）"),
-        div(class = "alert-figure", imageOutput(ns("bn_dag_plot")))
+        div(class = "alert-figure dag-figure", imageOutput(ns("bn_dag_plot")))
       ),
       tabPanel(
         "逻辑回归系数与优势比",
-        h4("类别变量参照水平"),
-        tableOutput(ns("ref_levels_table")),
-        hr(),
+        tags$details(
+          tags$summary("类别变量参照水平"),
+          tableOutput(ns("ref_levels_table"))
+        ),
         h4("逻辑回归系数、优势比（OR）与逐项解读"),
-        p("优势比大于 1 表示高负荷发生优势上升，小于 1 表示下降；所有数值由 outputs/coef_classify.csv 读取。"),
         tableOutput(ns("coef_table"))
       )
+    )
     )
   )
 }
@@ -202,11 +203,9 @@ mod_alert_server <- function(id, ctx) {
         ggplot2::geom_col(position = ggplot2::position_dodge(width = 0.78), width = 0.7) +
         ggplot2::scale_y_continuous(labels = function(x) sprintf("%.0f%%", 100 * x), limits = c(0, 1)) +
         ggplot2::labs(
-          title = "各业务时段 × 日期类型的高负荷比例",
           x = "业务时段", y = "高负荷占比", fill = "日期类型"
         ) +
-        ggplot2::theme_minimal(base_family = base_font, base_size = 11) +
-        ggplot2::theme(plot.title = ggplot2::element_text(face = "bold"))
+        ggplot2::theme_minimal(base_family = base_font, base_size = 11)
     })
 
     # ---- Tab 2: 三模型 ROC ----

@@ -28,41 +28,54 @@ profile_need_file <- function(path, hint) {
 
 mod_profile_ui <- function(id) {
   ns <- NS(id)
-  tagList(
+  div(
+    class = "page-card",
     h3("数据画像"),
-    h4("缺失分布"),
-    p("按年月汇总缺失小时；口径见 docs/missing-hours.md。"),
-    textOutput(ns("missing_summary")),
-    tableOutput(ns("missing_table")),
-    hr(),
-    h4("清洗前后对比"),
-    p("清洗只做结构变换，不删除行。下面先给出行列变化，再给出量纲还原与天气合并的具体示例。"),
-    tableOutput(ns("clean_compare")),
-    tableOutput(ns("clean_columns")),
-    h5("量纲还原示例（第一条记录）"),
-    tableOutput(ns("unit_example")),
-    h5("天气等级合并（4 级并入 3 级）"),
-    tableOutput(ns("weather_merge")),
-    textOutput(ns("atemp_note")),
-    hr(),
-    h4("探索性图表"),
-    p("图由 code/scripts/03_eda.R 生成。"),
-    uiOutput(ns("figures")),
-    hr(),
-    h4("共线诊断"),
-    p("VIF 由辅助回归计算；阈值 10。"),
-    tableOutput(ns("vif")),
-    textOutput(ns("collinearity_note")),
-    hr(),
-    h4("方差分析"),
-    p("主分析为 log1p(cnt)；完整表含原始 cnt 对照。"),
-    tableOutput(ns("anova")),
-    textOutput(ns("anova_note")),
-    hr(),
-    h4("异常值清单"),
-    p("清单由 code/scripts/16_outliers.R 生成；判定口径见 docs/outlier-check.md。"),
-    tableOutput(ns("outlier_summary")),
-    tableOutput(ns("outliers"))
+    tabsetPanel(
+      id = ns("tabs"),
+      tabPanel(
+        "缺失分布",
+        textOutput(ns("missing_summary")),
+        tableOutput(ns("missing_table"))
+      ),
+      tabPanel(
+        "清洗前后对比",
+        fluidRow(
+          column(6, tableOutput(ns("clean_compare"))),
+          column(6, tableOutput(ns("clean_columns")))
+        ),
+        fluidRow(
+          column(
+            6,
+            h5("量纲还原示例（第一条记录）"),
+            tableOutput(ns("unit_example"))
+          ),
+          column(
+            6,
+            h5("天气等级合并（4 级并入 3 级）"),
+            tableOutput(ns("weather_merge"))
+          )
+        )
+      ),
+      tabPanel(
+        "探索性图表",
+        uiOutput(ns("figures"))
+      ),
+      tabPanel(
+        "共线诊断",
+        tableOutput(ns("vif"))
+      ),
+      tabPanel(
+        "方差分析",
+        tableOutput(ns("anova"))
+      ),
+      tabPanel(
+        "异常值清单",
+        tableOutput(ns("outlier_summary")),
+        checkboxInput(ns("show_all_outliers"), "显示全部", value = FALSE),
+        tableOutput(ns("outliers"))
+      )
+    )
   )
 }
 
@@ -178,15 +191,17 @@ mod_profile_server <- function(id, ctx) {
       if (!any(present)) {
         return(p("图表尚未生成。请先运行 Rscript code/scripts/03_eda.R。"))
       }
-      tagList(
-        if (any(!present)) p("部分图表缺失，请重跑 Rscript code/scripts/03_eda.R。"),
+      div(
+        class = "fig-grid",
         lapply(seq_along(files), function(i) {
           if (!present[i]) return(NULL)
-          tagList(
+          div(
+            class = "fig-cell",
             h5(files[[i]]),
-            tags$img(
-              src = paste0("profile-figs/", names(files)[i]),
-              style = "max-width: 100%; height: auto;"
+            tags$a(
+              href = paste0("profile-figs/", names(files)[i]),
+              target = "_blank",
+              tags$img(src = paste0("profile-figs/", names(files)[i]), alt = files[[i]])
             )
           )
         })
@@ -292,6 +307,7 @@ mod_profile_server <- function(id, ctx) {
     output$outliers <- renderTable({
       res <- outlier_data()
       if (nrow(res) == 0) return(data.frame(提示 = "没有命中记录"))
+      if (!isTRUE(input$show_all_outliers)) res <- utils::head(res, 10)
       data.frame(
         日期 = res$dteday,
         小时 = sprintf("%02d", res$hr),

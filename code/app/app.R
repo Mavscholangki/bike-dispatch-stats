@@ -18,6 +18,8 @@ ctx <- reactiveValues()
 ui <- navbarPage(
   title = "共享单车调度决策系统",
   id = "main_nav",
+  theme = bslib::bs_theme(version = 5, bootswatch = "flatly"),
+  header = tags$link(rel = "stylesheet", type = "text/css", href = "app.css"),
   tabPanel("决策台", mod_decision_ui("decision")),
   tabPanel("数据画像", mod_profile_ui("profile")),
   tabPanel("预警分析", mod_alert_ui("alert")),

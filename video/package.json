@@ -1,0 +1,36 @@
+{
+  "name": "bike-dispatch-film",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "check": "tsc --noEmit && node tools/report.mjs",
+    "render": "remotion render src/index.ts Dispatch out/bike-dispatch.mp4 --concurrency=6 --crf=16 --pixel-format=yuv420p --image-format=png --audio-bitrate=256k --overwrite",
+    "prerender": "node tools/subtitles.mjs",
+    "capture": "node tools/capture.mjs",
+    "stills": "node tools/stills.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/noto-sans-sc": "5.3.2",
+    "@fontsource-variable/noto-serif-sc": "5.3.2",
+    "@remotion/cli": "4.0.550",
+    "d3-shape": "3.2.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "@types/d3-shape": "3.2.0",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "marked": "18.4.2",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}

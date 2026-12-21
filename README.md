@@ -2,6 +2,8 @@
 
 共享单车小时级运力配置方案 —— 统计分析与建模课程期末项目。
 
+[下载演示视频（MP4，4 分 41 秒）](https://github.com/Mavscholangki/bike-dispatch-stats/releases/download/video-v1.0.0/bike-dispatch.mp4) · [查看视频工程与分镜说明](video/README.md)
+
 基于华盛顿特区 Capital Bikeshare 的公开小时级租借数据，用课程讲授的统计方法回答三个连续的运营问题：
 
 1. 未来某一小时是否需要启动高峰调度预警；
@@ -23,6 +25,7 @@ bike-dispatch-stats/
 ├─ models/    训练好的模型（剥壳后提交）
 ├─ outputs/   预测、评分、指标与系数
 ├─ report/    项目报告与图表
+├─ video/     Remotion 视频源码、旁白文案、字幕和制作脚本
 └─ docs/      方法说明与过程记录
 ```
 

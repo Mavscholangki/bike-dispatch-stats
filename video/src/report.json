@@ -1,0 +1,26 @@
+{
+  "scores": [
+    {
+      "name": "逻辑回归",
+      "auc": 0.9602,
+      "accuracy": 0.9021,
+      "precision": 0.7936,
+      "recall": 0.7836
+    },
+    {
+      "name": "贝叶斯网络",
+      "auc": 0.8944,
+      "accuracy": 0.84,
+      "precision": 0.6293,
+      "recall": 0.7623
+    },
+    {
+      "name": "朴素贝叶斯",
+      "auc": 0.8801,
+      "accuracy": 0.8151,
+      "precision": 0.586,
+      "recall": 0.7031
+    }
+  ],
+  "recommended": "92%"
+}

@@ -61,7 +61,7 @@ knitr::kable(tab1, caption = "表 1　系统的五个页面")
 
 # 2 问题背景
 
-日常观察中，共享单车的借出和归还在时间方面是不均匀的，不仅在一日内会有通勤高峰，在工作日、节假日也会有整体差异。此外，天气原因同样可能改变骑行意愿，进而影响用车。对共享单车的运营方而言，为了避免短缺或冗余，对运营方来说，能够相对准确地根据已知因素取值，把握接下来的需求情况，是很有必要的。
+日常观察中，共享单车的借出和归还在时间方面是不均匀的，不仅在一日内会有通勤高峰，在工作日、节假日也会有整体差异^\[1\]^。此外，天气原因同样可能改变骑行意愿，进而影响用车^\[2\]^。对共享单车的运营方而言，为了避免短缺或冗余，对运营方来说，能够相对准确地根据已知因素取值，把握接下来的需求情况，是很有必要的。
 
 考虑到短期预测往往更加精准灵活，本项目中把预测长度定在分析时刻接下来的一小时，结合关心的因素，主要回答三个问题：
 
@@ -69,7 +69,7 @@ knitr::kable(tab1, caption = "表 1　系统的五个页面")
 2. 需要提前准备多少辆车？
 3. 这些车应该投到通勤区还是休闲区？
 
-为此，本项目使用来自 UCI Machine Learning Repository 的 Bike Sharing Dataset（Fanaee-T & Gama, 2014）数据集，它记录了美国的华盛顿特区 Capital Bikeshare 系统 2011 年 1 月至 2012 年 12 月的逐小时租借量及同期天气，用课程所学的统计方法为三个主要研究问题建立可解释的模型，并把这些模型做成一个可以操作的原型系统。
+为此，本项目使用来自 UCI Machine Learning Repository 的 Bike Sharing Dataset^\[3\]^数据集，它记录了美国的华盛顿特区 Capital Bikeshare 系统 2011 年 1 月至 2012 年 12 月的逐小时租借量及同期天气，用课程所学的统计方法为三个主要研究问题建立可解释的模型，并把这些模型做成一个可以操作的原型系统。
 
 上述的研究问题仍然过于宽泛。针对已有数据集，三个问题还可以进一步细化：
 
@@ -126,7 +126,7 @@ knitr::kable(tab2, caption = "表 2　原始数据的主要字段与处理")
 
 起初尝试一种常见的划分，每月前 24 天训练、其余天测试（记作 dom24）。它的测试集缺失率为 `r num("dom24_test_miss")`，是训练集（`r num("dom24_train_miss")`）的 4.5 倍。经过分析，发现，缺失在月份中的分布并不均匀，这种划分会把缺失机制的差异带进评估。
 
-考虑按天做分层随机划分，每个月随机抽取约 20% 的天作为测试集，随机种子 42。这样得到训练集 `r num("train_days")` 天（`r num("train_hours")` 小时）、测试集 `r num("test_days")` 天（`r num("test_hours")` 小时）。此处以天为单位是为了避免同一时段序列同时出现在训练集与测试集中。
+考虑按天做分层随机划分，每个月随机抽取约 20% 的天作为测试集，随机种子 42。这样得到训练集 `r num("train_days")` 天（`r num("train_hours")` 小时）、测试集 `r num("test_days")` 天（`r num("test_hours")` 小时）。此处以天为单位是为了避免同一时段序列同时出现在训练集与测试集中——信息泄漏会让离线评估显得过于乐观^\[4\]^。
 
 因此最终采用按天随机划分（测试集 `r num("test_hours")` 小时），dom24 只作为对照。
 
@@ -190,7 +190,7 @@ knitr::include_graphics(fig("holiday-effect.png"))
 
 在上述结论外，还发现了几个需要注意的内容：
 
-虽然统计学上是显著的，但是发现偏 η² 很小，最大为 `weathersit` 的 0.018。显著主要来自 17,379 条观测的大样本。
+虽然统计学上是显著的，但是发现偏 η² 很小，最大为 `weathersit` 的 0.018。显著主要来自 17,379 条观测的大样本。样本量足够大时，微小的差异也会被判为显著^\[5\]^。
 
 交互项显著，具体而言，天气对租借量的影响不是完全固定的，而是随日期类型而不同。
 
@@ -206,7 +206,7 @@ knitr::include_graphics(fig("holiday-effect.png"))
 
 在上述设定的基础上，本项目比较三种分类模型，即逻辑回归（记为 LR）、朴素贝叶斯（记为 NB）与贝叶斯网络（记为 BN）。
 
-LR 与 NB 使用同一套特征，其中，NB 假设特征在类别给定下条件独立。BN 则将变量离散成 5 个节点（季节、日期类型、业务时段、天气、高负荷），用爬山法学习结构，得到 5 条有向边（图 8）。爬山法采用 BIC 评分，加领域因果约束，Bayes 平滑 iss = 10。
+LR 与 NB 使用同一套特征，其中，NB 假设特征在类别给定下条件独立^\[6\]^。BN 则将变量离散成 5 个节点（季节、日期类型、业务时段、天气、高负荷），用爬山法学习结构^\[7\]^，得到 5 条有向边（图 8）。爬山法采用 BIC 评分，加领域因果约束，Bayes 平滑 iss = 10。
 
 ```{r tbl-4}
 tab4 <- data.frame(
@@ -264,7 +264,7 @@ knitr::kable(tab5, caption = "表 5　模型选择的逐级对照（测试集，
 
 因此最终的生产模型采用二次项 + 日期类型 × 时段交互的设定。
 
-与此同时，项目的探索过程中还拟合了同一组解释变量的泊松回归，响应为原始计数。测试发现泊松回归 RMSE 更低（注册 `r num("pois_rmse_reg")`、临时 `r num("pois_rmse_cas")`），但残差偏差与自由度之比分别为 `r num("disp_reg")` 和 `r num("disp_cas")`，存在明显的过度离散，泊松的方差假设（方差等于均值）不成立，其标准误会低估。而且两个模型的响应尺度不同，AIC 与偏差不可直接比较。因此泊松模型只作对照，不替代对数线性模型。
+与此同时，项目的探索过程中还拟合了同一组解释变量的泊松回归，响应为原始计数。测试发现泊松回归 RMSE 更低（注册 `r num("pois_rmse_reg")`、临时 `r num("pois_rmse_cas")`），但残差偏差与自由度之比分别为 `r num("disp_reg")` 和 `r num("disp_cas")`，存在明显的过度离散^\[8\]^，泊松的方差假设（方差等于均值）不成立，其标准误会低估。而且两个模型的响应尺度不同，AIC 与偏差不可直接比较。因此泊松模型只作对照，不替代对数线性模型。
 
 ```{r fig-9, fig.cap="图 9　注册用户需求回归的残差诊断（左上：残差–拟合值；右上：学生化残差 QQ 图；左下：尺度–位置图；右下：学生化残差–杠杆值）", out.width="92%"}
 knitr::include_graphics(fig("residual_registered.png"))
@@ -366,7 +366,7 @@ knitr::kable(el_tab, caption = "表 8　两个需求回归模型的主要弹性�
 
 ## 5.3 保障率到备车数的转换
 
-本项目中，保障率定义为需求不超过备车数的目标概率，用训练集总需求残差的经验分布，即，备车数 = max(0, 总需求点预测 + 残差的 p 分位数)。相对应地，逐小时 × 残差场景算出期望短缺与期望冗余。表 9 给出几个保障率下的结果。
+本项目中，保障率定义为需求不超过备车数的目标概率，用训练集总需求残差的经验分布，即，备车数 = max(0, 总需求点预测 + 残差的 p 分位数)。以分位数把服务水平目标换算为备货量，是库存管理中的经典做法^\[9\]^。相对应地，逐小时 × 残差场景算出期望短缺与期望冗余。表 9 给出几个保障率下的结果。
 
 ```{r tbl-9}
 sl_show <- sl[sl$service_level %in% c(0.5, 0.75, 0.9, 0.95, 0.99), ]
@@ -433,6 +433,26 @@ knitr::include_graphics(shot("decision.png"))
 生成式 AI 在项目前期负责将人工指定的项目目标分解为 issue 并发布，项目实现过程中参与了部分 R 函数与脚本的实现。AI 还和组员一同参与了项目后期的仓库审阅，帮助发现了实现缺失、漏洞等问题。项目的初步计划过程，以及项目报告（即本文档），则均由人工完成，AI 仅指导了编写者如何进行数字内嵌、如何导出文档，未直接参与最终正文的书写工作。
 
 AI 的产出均经过人工审阅与验收，小组成员通过 CI 等方式测试了结果，并人工复核。对于 AI 生成内容的不合理之处，人工进行了修正。小组成员对于 AI 生成内容负最终责任。
+
+# 参考文献
+
+[1] Fishman, E. (2016). Bikeshare: A review of recent literature. Transport Reviews, 36(1), 92–113. https://doi.org/10.1080/01441647.2015.1033036
+
+[2] Gebhart, K., & Noland, R. B. (2014). The impact of weather conditions on bikeshare trips in Washington, DC. Transportation, 41(6), 1205–1225. https://doi.org/10.1007/s11116-014-9540-7
+
+[3] Fanaee-T, H., & Gama, J. (2014). Event labeling combining ensemble detectors and background knowledge. Progress in Artificial Intelligence, 2(2–3), 113–127. https://doi.org/10.1007/s13748-013-0040-3
+
+[4] Kaufman, S., Rosset, S., Perlich, C., & Stitelman, O. (2012). Leakage in data mining: Formulation, detection, and avoidance. ACM Transactions on Knowledge Discovery from Data, 6(4), Article 15. https://doi.org/10.1145/2382577.2382579
+
+[5] Lin, M., Lucas, H. C., Jr., & Shmueli, G. (2013). Too big to fail: Large samples and the p-value problem. Information Systems Research, 24(4), 906–917. https://doi.org/10.1287/isre.2013.0480
+
+[6] Friedman, N., Geiger, D., & Goldszmidt, M. (1997). Bayesian network classifiers. Machine Learning, 29(2–3), 131–163. https://doi.org/10.1023/A:1007465528199
+
+[7] Scutari, M. (2010). Learning Bayesian networks with the bnlearn R package. Journal of Statistical Software, 35(3), 1–22. https://doi.org/10.18637/jss.v035.i03
+
+[8] Ver Hoef, J. M., & Boveng, P. L. (2007). Quasi-Poisson vs. negative binomial regression: How should we model overdispersed count data? Ecology, 88(11), 2766–2772. https://doi.org/10.1890/07-0043.1
+
+[9] Arrow, K. J., Harris, T., & Marschak, J. (1951). Optimal inventory policy. Econometrica, 19(3), 250–272. https://doi.org/10.2307/1906813
 
 # 附录 A  复现
 

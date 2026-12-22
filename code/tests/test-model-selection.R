@@ -79,9 +79,21 @@ test_that("单目标对照表行数、列与取舍结论符合约定", {
     "aic", "adj_r2", "train_rmse", "train_mae", "test_rmse", "test_mae"
   )]))))
 
+  best <- out$candidate[which.min(out$test_rmse)]
+  best_terms <- attr(
+    stats::terms(stats::as.formula(candidates$rhs[candidates$candidate == best])),
+    "term.labels"
+  )
+  expect_equal(out$decision[out$candidate == best], "采纳")
+
   for (i in which(!is.na(out$reference))) {
     ref_rmse <- out$test_rmse[out$candidate == out$reference[i]]
-    expected <- if (out$test_rmse[i] < ref_rmse) "采纳" else "不采纳"
+    terms_i <- attr(stats::terms(stats::as.formula(candidates$rhs[i])), "term.labels")
+    expected <- if (out$test_rmse[i] < ref_rmse && all(terms_i %in% best_terms)) {
+      "采纳"
+    } else {
+      "不采纳"
+    }
     expect_equal(out$decision[i], expected)
   }
 })

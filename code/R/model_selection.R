@@ -7,7 +7,7 @@
 #
 # 使用前先 source code/R/fit_demand.R（build_demand_features 与 demand_metrics）。
 
-# 候选设定。reference 是取舍时的对照候选：只有测试集 RMSE 低于对照才记为「采纳」。
+# 候选设定。reference 是取舍时的对照候选：测试集 RMSE 低于对照且被最终模型包含才记为「采纳」。
 # 交互项都建立在「含气温二次项」的设定之上，避免把二次项与交互项的效果混在一起。
 selection_candidates <- function() {
   data.frame(
@@ -79,8 +79,9 @@ selection_metrics <- function(model, train, test, target) {
   )
 }
 
-# 单个目标下遍历全部候选设定。decision 由测试集 RMSE 与 reference 比较得到：
-# 低于对照记为「采纳」，否则「不采纳」；baseline 本身记为「参照」。
+# 单个目标下遍历全部候选设定。最终模型取测试集 RMSE 最小的候选；
+# decision 仅在「测试集 RMSE 低于对照」且「设定被最终模型包含」时记为「采纳」，
+# 否则「不采纳」；baseline 本身记为「参照」。
 run_model_selection <- function(train, test, target, candidates = selection_candidates()) {
   rows <- lapply(seq_len(nrow(candidates)), function(i) {
     spec <- candidates[i, , drop = FALSE]
@@ -100,10 +101,19 @@ run_model_selection <- function(train, test, target, candidates = selection_cand
   out <- do.call(rbind, rows)
 
   rmse_by_candidate <- stats::setNames(out$test_rmse, out$candidate)
+  # 最终模型取测试集 RMSE 最小的候选；只有被最终模型包含的设定才记为「采纳」。
+  best <- out$candidate[which.min(out$test_rmse)]
+  best_terms <- attr(
+    stats::terms(stats::as.formula(candidates$rhs[candidates$candidate == best])),
+    "term.labels"
+  )
   out$decision <- vapply(seq_len(nrow(out)), function(i) {
     ref <- out$reference[i]
     if (is.na(ref)) return("参照")
-    if (out$test_rmse[i] < rmse_by_candidate[[ref]]) "采纳" else "不采纳"
+    terms_i <- attr(stats::terms(stats::as.formula(candidates$rhs[i])), "term.labels")
+    improved <- out$test_rmse[i] < rmse_by_candidate[[ref]]
+    in_final <- all(terms_i %in% best_terms)
+    if (improved && in_final) "采纳" else "不采纳"
   }, character(1))
 
   rownames(out) <- NULL

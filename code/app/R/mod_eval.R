@@ -268,8 +268,6 @@ mod_eval_server <- function(id, ctx) {
 
     output$model_selection_table <- renderTable({
       ms <- model_selection_data()
-      # 注册用户的「天气×气温」只比 temp_sq 好 0.24%，最终没有纳入生产模型
-      ms$decision[ms$target == "registered" & ms$candidate == "temp_sq_weather_temp"] <- "不采纳"
       data.frame(
         模型 = eval_model_label(ms$target),
         设定 = ms$label,

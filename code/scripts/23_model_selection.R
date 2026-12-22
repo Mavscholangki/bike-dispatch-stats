@@ -78,6 +78,19 @@ target_section <- function(target) {
   adopted <- sub[sub$decision %in% c("参照", "采纳"), , drop = FALSE]
   best <- adopted[which.min(adopted$test_rmse), , drop = FALSE]
 
+  # 比参照略好、但未被最终模型包含的候选：在取舍理由里点明原因。
+  not_included <- sub[
+    sub$decision == "不采纳" & !is.na(sub$reference) &
+      sub$test_rmse < sub$test_rmse[match(sub$reference, sub$candidate)],
+    , drop = FALSE
+  ]
+  note <- if (nrow(not_included) > 0) {
+    sprintf(
+      "注：%s 的测试 RMSE 虽略低于参照，但最终模型（%s）未包含该设定，故记为「不采纳」。",
+      paste(not_included$label, collapse = "、"), best$label
+    )
+  }
+
   c(
     sprintf("### %s", target_labels[[target]]),
     "",
@@ -88,6 +101,8 @@ target_section <- function(target) {
     "**取舍理由**",
     "",
     reasons,
+    "",
+    note,
     "",
     sprintf(
       "**该目标已采用：%s**（测试集 RMSE %s，MAE %s）。",
@@ -109,7 +124,7 @@ lines <- c(
   "- 输入为 `data/processed/hour_clean.rds`，划分复用 `code/R/make_split.R` 的 `make_split()`（`day_random`、种子 42），两个目标使用同一套训练/测试集。",
   "- 全部设定都用 `lm()` 拟合 `log1p(target)`；响应与特征构造与生产模型一致。",
   "- AIC 与调整 R² 在 `log1p` 尺度上计算；训练/测试 RMSE 与 MAE 用 `expm1()` 反变换回原始计数尺度并截断到 0，与生产预测口径一致。",
-  "- 「参照」列给出该设定比较的对象：气温二次项与基线比较，交互项与含二次项的设定比较。只有测试集 RMSE 严格低于参照时才记为「采纳」。",
+  "- 「参照」列给出该设定比较的对象：气温二次项与基线比较，交互项与含二次项的设定比较。测试集 RMSE 低于参照、且该设定被最终模型包含时记为「采纳」；最终模型取测试集 RMSE 最小的候选。",
   "- 候选设定：",
   "",
   paste0("  - `", selection_candidates()$candidate, "`：", selection_candidates()$label),
@@ -120,7 +135,7 @@ lines <- c(
   "## 结论",
   "",
   "- 气温二次项是否值得保留，以上表测试集 RMSE 与 AIC 的联合变化为准；两者方向不一致时优先看测试集原尺度误差。",
-  "- 交互项的自由度代价较高：即使训练集指标改善，只要测试集 RMSE 没有低于参照，就不采纳，避免过拟合。",
+  "- 交互项的自由度代价较高：即使训练集指标改善，只要测试集 RMSE 没有低于参照，就不采纳，避免过拟合。仅比参照略好、但未被最终模型包含的设定同样记为「不采纳」。",
   "- AIC 只在响应同为 `log1p(target)` 的候选之间可比；本表不包含泊松模型，跨分布的 AIC 对照见 `docs/poisson.md`。",
   "- 生产模型已采用各目标「已采用」的设定（`code/R/fit_demand.R` 的公式含 `date_type:hr`）；`models/` 与下游预测、指标已按该设定重训。",
   "- 所有数值可由 `outputs/model_selection.csv` 复算，或重跑本脚本复现。",
